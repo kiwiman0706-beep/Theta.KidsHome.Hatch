@@ -143,11 +143,11 @@ object Store {
         }
     }
 
-    /** いまの子のホームに ふせん をはる（少しずらして、少しかたむける） */
+    /** いまの子のホームに ふせん をはる（下 の はし に ならべて、少しかたむける。ゆび で うごかせる） */
     fun addSticker(sticker: Sticker) = updateProfile(config.currentProfileId) { p ->
         val n = p.stickers.size
         p.copy(stickers = (p.stickers + sticker.copy(
-            x = 0.38f + (n % 4) * 0.12f, y = 0.58f + (n / 4 % 3) * 0.1f,
+            x = 0.06f + (n % 8) * 0.09f, y = 0.80f - (n / 8 % 2) * 0.12f,
             rotation = listOf(-6f, 4f, -2f, 7f, -5f)[n % 5],
         )).takeLast(12))
     }

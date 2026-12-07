@@ -53,6 +53,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -108,8 +109,11 @@ private object Drawing {
 }
 
 private val palette = listOf(
-    0xFF222222, 0xFF7A7A7A, 0xFFFF4D6D, 0xFFFF8FC7, 0xFFFF9F1C, 0xFFFFD60A, 0xFFB5E550,
-    0xFF6BCB77, 0xFF2EC4B6, 0xFF4D96FF, 0xFF3A47C9, 0xFF9B5DE5, 0xFF8B5A2B, 0xFFF3C9A6, 0xFFFFFFFF,
+    // こい いろ
+    0xFF222222, 0xFF7A7A7A, 0xFFC1121F, 0xFFFF4D6D, 0xFFFF9F1C, 0xFFFFD60A, 0xFF6BCB77, 0xFF2D6A4F,
+    0xFF2EC4B6, 0xFF4D96FF, 0xFF1D3557, 0xFF9B5DE5, 0xFF8B5A2B, 0xFF5C3D2E,
+    // はだ・あわい いろ
+    0xFFF3C9A6, 0xFFE0A47A, 0xFFFFC8DD, 0xFFFFE5A3, 0xFFCDEAC0, 0xFFBDE0FE, 0xFFD9C8F5, 0xFFC0C0C0, 0xFFD4AF37, 0xFFFFFFFF,
 ).map { Color(it) }
 private val stamps = listOf("⭐", "💗", "🌸", "🐰", "🐱", "🦄", "🌈", "🍓", "🎀", "🦋", "🍭", "👑", "🐶", "🚗", "🌳", "☀️")
 
@@ -128,13 +132,33 @@ fun DrawingScreen(onBack: () -> Unit) {
     val widths = with(density) { listOf(5.dp.toPx(), 14.dp.toPx(), 30.dp.toPx()) }
     val stampSize = with(density) { 64.dp.toPx() }
 
-    var brush by remember { mutableStateOf(Brush.CRAYON) }
+    // えらんだ 画材・いろ・大きさ・こさ は おぼえる
+    val drawPrefs = remember { context.getSharedPreferences("drawing", Context.MODE_PRIVATE) }
+    var brush by remember { mutableStateOf(runCatching { Brush.valueOf(drawPrefs.getString("brush", null) ?: "CRAYON") }.getOrDefault(Brush.CRAYON)) }
+    var penSize by remember { mutableFloatStateOf(drawPrefs.getFloat("size", widths[1])) }
+    var opacity by remember { mutableFloatStateOf(drawPrefs.getFloat("opacity", 1f)) }
+    var recent by remember { mutableStateOf(drawPrefs.getString("recent", "").orEmpty().split(",").mapNotNull { it.toIntOrNull() }.map { Color(it) }) }
+    var dropper by remember { mutableStateOf(false) }
+    var showColorMaker by remember { mutableStateOf(false) }
+    var showTip by remember { mutableStateOf(false) }
     var stampMode by remember { mutableStateOf(false) }
     var fillMode by remember { mutableStateOf(false) }
     var showNurie by remember { mutableStateOf(false) }
     var showShop by remember { mutableStateOf(false) }
     var stampPreview by remember { mutableStateOf<Stamp?>(null) }
-    var color by remember { mutableStateOf(palette[2]) }
+    var color by remember { mutableStateOf(Color(drawPrefs.getInt("color", palette[3].toArgb()))) }
+    LaunchedEffect(brush, penSize, opacity, color) {
+        drawPrefs.edit().putString("brush", brush.name).putFloat("size", penSize).putFloat("opacity", opacity).putInt("color", color.toArgb()).apply()
+    }
+    /** いろ を えらぶ（つくった いろ・スポイト の いろ は「さいきん」に のこす） */
+    fun useColor(c: Color, remember: Boolean = true) {
+        color = c
+        if (brush == Brush.ERASER || brush == Brush.FINGER) brush = Brush.CRAYON
+        if (remember && c !in palette) {
+            recent = (listOf(c) + recent.filter { it != c }).take(10)
+            drawPrefs.edit().putString("recent", recent.joinToString(",") { it.toArgb().toString() }).apply()
+        }
+    }
     var widthIndex by remember { mutableIntStateOf(1) }
     // えもじ か "img:<ライブラリの id>"
     var stamp by remember { mutableStateOf(stamps.first()) }
@@ -213,8 +237,9 @@ fun DrawingScreen(onBack: () -> Unit) {
     fun line(points: List<Offset>) = PaintStroke(
         points = FloatArray(points.size * 2) { i -> if (i % 2 == 0) points[i / 2].x else points[i / 2].y },
         color = if (brush == Brush.FINGER) fingerColor.toArgb() else color.toArgb(),
-        width = widths[widthIndex], brush = if (eraserTip) Brush.ERASER else brush, seed = Random.nextInt(),
+        width = penSize, brush = if (eraserTip) Brush.ERASER else brush, seed = Random.nextInt(),
         pressures = if (usePressure && pressures.size == points.size) pressures.map { it.coerceIn(0f, 1f) }.toFloatArray() else null,
+        opacity = opacity,
     )
 
     Box(Modifier.fillMaxSize()) {
@@ -285,13 +310,15 @@ fun DrawingScreen(onBack: () -> Unit) {
                         RetroIconButton("🪣", theme, fillMode, 50.dp) { fillMode = true; stampMode = false }
                         RetroIconButton("🌟", theme, stampMode, 50.dp) { stampMode = true; fillMode = false }
                         Spacer(Modifier.height(8.dp))
+                        // ⚙️ ペン先：大きさ・こさ を こまかく（見本 つき）
+                        RetroIconButton("⚙️", theme, showTip, 50.dp) { showTip = true }
                         widths.forEachIndexed { i, w ->
-                            val selected = widthIndex == i
+                            val selected = kotlin.math.abs(penSize - w) < 1f
                             Box(
                                 Modifier.padding(5.dp).size(50.dp).clip(RoundedCornerShape(14.dp))
                                     .background(if (selected) theme.titleBars[0] else Color.White)
                                     .border(3.dp, theme.outline, RoundedCornerShape(14.dp))
-                                    .clickable { widthIndex = i },
+                                    .clickable { widthIndex = i; penSize = w },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Box(Modifier.size(with(density) { w.toDp() }.coerceAtMost(36.dp)).clip(CircleShape).background(theme.outline))
@@ -311,6 +338,11 @@ fun DrawingScreen(onBack: () -> Unit) {
                                     // ペンモード：手のひら・指は描かない
                                     if (penMode && !stylus) return@awaitEachGesture
                                     down.consume()
+                                    if (dropper) {
+                                        useColor(pickColor(committed, down.position))
+                                        dropper = false
+                                        return@awaitEachGesture
+                                    }
                                     if (fillMode) {
                                         commit(Fill(down.position.x, down.position.y, color.toArgb()))
                                         return@awaitEachGesture
@@ -409,14 +441,29 @@ fun DrawingScreen(onBack: () -> Unit) {
                     } else if (brush == Brush.FINGER) {
                         DotText("☝️ ゆびで さわった いろを のばすよ", theme, 18)
                     } else {
+                        // いま の いろ（おす と 🎨 いろ を つくる）
+                        Box(
+                            Modifier.padding(4.dp).size(56.dp).clip(CircleShape).background(color.copy(alpha = opacity.coerceAtLeast(0.15f)))
+                                .border(4.dp, theme.outline, CircleShape).clickable { showColorMaker = true },
+                            contentAlignment = Alignment.Center,
+                        ) { Text("🎨", fontSize = 22.sp) }
+                        RetroIconButton("🧪", theme, dropper, 50.dp) { dropper = !dropper; if (dropper) { fillMode = false; stampMode = false } }
+                        // さいきん つかった いろ
+                        recent.forEach { c ->
+                            Box(
+                                Modifier.padding(3.dp).size(38.dp).clip(CircleShape).background(c)
+                                    .border(if (color == c) 4.dp else 2.dp, theme.outline, CircleShape).clickable { useColor(c, remember = false) }
+                            )
+                        }
+                        Box(Modifier.padding(horizontal = 6.dp).width(3.dp).height(44.dp).background(theme.outline.copy(alpha = 0.4f)))
                         palette.forEach { c ->
                             val selected = color == c
                             Box(
-                                Modifier.padding(4.dp)
+                                Modifier.padding(3.dp)
                                     .offset(y = if (selected) (-4).dp else 0.dp)
-                                    .size(46.dp).clip(RoundedCornerShape(10.dp)).background(c)
+                                    .size(42.dp).clip(RoundedCornerShape(10.dp)).background(c)
                                     .border(if (selected) 5.dp else 3.dp, theme.outline, RoundedCornerShape(10.dp))
-                                    .clickable { color = c; if (brush == Brush.ERASER) brush = Brush.CRAYON }
+                                    .clickable { useColor(c) }
                             )
                         }
                     }
@@ -424,6 +471,13 @@ fun DrawingScreen(onBack: () -> Unit) {
             }
         }
     }
+
+    if (showColorMaker) ColorMakerDialog(theme, color, onDismiss = { showColorMaker = false }) { c -> useColor(c); showColorMaker = false }
+    if (showTip) TipDialog(
+        theme, brush, color, penSize, opacity,
+        minSize = with(density) { 2.dp.toPx() }, maxSize = with(density) { 64.dp.toPx() },
+        onBrush = { brush = it; stampMode = false; fillMode = false }, onSize = { penSize = it }, onOpacity = { opacity = it },
+    ) { showTip = false }
 
     if (askClear) {
         Dialog(onDismissRequest = { askClear = false }) {

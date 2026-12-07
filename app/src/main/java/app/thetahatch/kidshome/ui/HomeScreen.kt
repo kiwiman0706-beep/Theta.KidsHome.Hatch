@@ -391,8 +391,8 @@ fun HomeScreen(
             }
         }
 
-        // ふせん（おえかき・わーぷろ から はったもの）
-        StickerLayer(theme, profile.stickers, maxWidth, maxHeight)
+        // ふせん（おえかき・わーぷろ から はったもの）：ホーム の とき だけ、まど を ひらいて いる あいだ は 出さない
+        if (tab.kind == TabKind.HOME && overlay == null) StickerLayer(theme, profile.stickers, maxWidth, maxHeight)
 
         if (playful) {
             Walker(theme, maxWidth, maxHeight) { at ->

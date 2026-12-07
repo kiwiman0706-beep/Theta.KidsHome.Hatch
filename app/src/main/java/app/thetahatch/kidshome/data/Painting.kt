@@ -19,11 +19,16 @@ import kotlin.random.Random
 /** 画材 */
 enum class Brush(val emoji: String, val label: String) {
     PEN("🖊", "ペン"),
+    INK("✒️", "ふでペン"),
     PENCIL("✏️", "いろえんぴつ"),
+    MARKER("🟨", "マーカー"),
     CRAYON("🖍", "クレヨン"),
+    CHALK("🏫", "チョーク"),
     WATER("💧", "すいさい"),
     OIL("🖌", "あぶらえ"),
+    AIRBRUSH("☁️", "エアブラシ"),
     SPRAY("💨", "スプレー"),
+    GLITTER("✨", "キラキラ"),
     FINGER("☝️", "ゆび"),
     RAINBOW("🌈", "にじ"),
     ERASER("🧽", "けしごむ"),
@@ -35,6 +40,8 @@ data class Stroke(
     val points: FloatArray, val color: Int, val width: Float, val brush: Brush, val seed: Int,
     /** ペンの筆圧（0〜1、点ごと）。指で描いたときは null */
     val pressures: FloatArray? = null,
+    /** こさ（0.1〜1）。ふるい 絵 は 1 */
+    val opacity: Float = 1f,
 ) : Mark
 /** えもじ か、スタンプライブラリの画像（image に id） */
 /** rot は かたむき（ど）。ふるい 絵 には ない（0） */
@@ -124,6 +131,35 @@ object Painter {
     }
 
     private fun stroke(c: Canvas, m: Stroke) {
+        if (m.points.size < 2) return
+        // こさ：線 ぜんぶ を いったん べつ の 層 に 描いて、うすく かさねる（かさなった ところ が こく ならない）
+        if (m.opacity < 0.99f && m.brush != Brush.ERASER && m.brush != Brush.MARKER) {
+            val n = c.saveLayerAlpha(null, (m.opacity.coerceIn(0.05f, 1f) * 255).toInt())
+            strokeBody(c, m)
+            c.restoreToCount(n)
+        } else strokeBody(c, m)
+    }
+
+    /** 線 の すすむ 向き に たいして よこ（法線）に ずらした 点 の ならび */
+    private fun offsetPts(pts: FloatArray, off: Float): FloatArray {
+        val out = FloatArray(pts.size)
+        val n = pts.size / 2
+        for (i in 0 until n) {
+            val a = (i - 1).coerceAtLeast(0); val b = (i + 1).coerceAtMost(n - 1)
+            var dx = pts[b * 2] - pts[a * 2]; var dy = pts[b * 2 + 1] - pts[a * 2 + 1]
+            val l = hypot(dx, dy).takeIf { it > 0.001f } ?: 1f
+            dx /= l; dy /= l
+            out[i * 2] = pts[i * 2] - dy * off; out[i * 2 + 1] = pts[i * 2 + 1] + dx * off
+        }
+        return out
+    }
+
+    private fun lighten(color: Int, f: Float): Int {
+        fun ch(v: Int) = (v + (255 - v) * f).toInt().coerceIn(0, 255)
+        return Color.argb(Color.alpha(color), ch(Color.red(color)), ch(Color.green(color)), ch(Color.blue(color)))
+    }
+
+    private fun strokeBody(c: Canvas, m: Stroke) {
         val pts = m.points
         if (pts.size < 2) return
         val pr = m.pressures
@@ -199,14 +235,19 @@ object Painter {
                 if (single) { p.style = Paint.Style.FILL; p.alpha = 70; c.drawCircle(pts[0], pts[1], w, p) }
             }
             Brush.OIL -> {
-                // こってり：太い下地に、明るい・暗い すじ を重ねる
+                // あぶらえ：こってり した 下地 に、筆 の 毛 の すじ（明るい・暗い）を 線 の 向き に そって。ふち は すこし かすれる
                 p.color = m.color
-                p.strokeWidth = w * 1.5f
+                p.strokeWidth = w * 1.4f
+                if (single) { p.style = Paint.Style.FILL; c.drawCircle(pts[0], pts[1], w * 0.7f, p); return }
                 c.drawPath(path(pts), p)
-                p.strokeWidth = w * 0.3f
-                for (k in -2..2) {
-                    p.color = shade(m.color, 0.82f + rnd.nextFloat() * 0.36f)
-                    c.drawPath(path(pts, k * w * 0.25f, k * w * 0.12f), p)
+                val hairs = 9
+                p.strokeWidth = w * 0.16f
+                for (k in 0 until hairs) {
+                    val off = (k / (hairs - 1f) - 0.5f) * w * 1.3f
+                    val f = rnd.nextFloat()
+                    p.color = if (f < 0.5f) shade(m.color, 0.72f + f * 0.4f) else lighten(m.color, (f - 0.5f) * 0.45f)
+                    p.alpha = 150 + rnd.nextInt(105)
+                    c.drawPath(path(offsetPts(pts, off)), p)
                 }
             }
             Brush.SPRAY -> {
@@ -218,6 +259,87 @@ object Painter {
                         val r = w * 1.3f * kotlin.math.sqrt(rnd.nextFloat())
                         p.alpha = 150 + rnd.nextInt(105)
                         c.drawCircle(x + kotlin.math.cos(a) * r, y + kotlin.math.sin(a) * r, 1.5f + w * 0.05f, p)
+                    }
+                }
+            }
+            Brush.INK -> {
+                // ふでペン：ななめ に けずった ペン先（すすむ 向き で 太さ が かわる）。はじめ と おわり は ほそく
+                p.color = m.color
+                val n = pts.size / 2
+                if (single) { p.style = Paint.Style.FILL; c.drawCircle(pts[0], pts[1], w * 0.35f, p); return }
+                for (i in 1 until n) {
+                    val dx = pts[i * 2] - pts[i * 2 - 2]; val dy = pts[i * 2 + 1] - pts[i * 2 - 1]
+                    val ang = kotlin.math.atan2(dy, dx)
+                    val nib = 0.18f + 0.82f * kotlin.math.abs(kotlin.math.sin(ang - 0.785f))
+                    val taper = minOf(1f, i / 6f, (n - i) / 6f).coerceAtLeast(0.25f)
+                    val prs = pr?.getOrNull(i)?.let { 0.4f + it } ?: 1f
+                    p.strokeWidth = (w * 1.3f * nib * taper * prs).coerceAtLeast(1f)
+                    c.drawLine(pts[i * 2 - 2], pts[i * 2 - 1], pts[i * 2], pts[i * 2 + 1], p)
+                }
+            }
+            Brush.MARKER -> {
+                // マーカー：すけて、かさねる と こく なる（下 の 色 と まざる）。ペン先 は しかく
+                p.color = m.color
+                p.alpha = (150 * m.opacity.coerceIn(0.1f, 1f)).toInt()  // マーカー は 下 と まぜる ので こさ は ここ で
+                p.strokeCap = Paint.Cap.SQUARE
+                p.strokeWidth = w * 1.4f
+                p.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.MULTIPLY)
+                if (single) { p.style = Paint.Style.FILL; c.drawRect(pts[0] - w * 0.7f, pts[1] - w * 0.7f, pts[0] + w * 0.7f, pts[1] + w * 0.7f, p) }
+                else c.drawPath(path(pts), p)
+                p.xfermode = null
+            }
+            Brush.CHALK -> {
+                // チョーク・パステル：こな っぽく、すきま が おおい。ふち が ざらざら
+                p.style = Paint.Style.FILL
+                p.color = m.color
+                along(pts, w * 0.12f) { x, y ->
+                    repeat(7) {
+                        if (rnd.nextFloat() < 0.6f) {
+                            p.alpha = 60 + rnd.nextInt(140)
+                            val r = w * (0.04f + rnd.nextFloat() * 0.09f)
+                            c.drawRect(x + (rnd.nextFloat() - 0.5f) * w * 1.1f - r, y + (rnd.nextFloat() - 0.5f) * w * 1.1f - r, x + (rnd.nextFloat() - 0.5f) * w * 1.1f + r, y + (rnd.nextFloat() - 0.5f) * w * 1.1f + r, p)
+                        }
+                    }
+                }
+            }
+            Brush.AIRBRUSH -> {
+                // エアブラシ：ふんわり。まんなか が こく、まわり は きえて いく
+                p.style = Paint.Style.FILL
+                val r = w * 1.6f
+                val inner = Color.argb(55, Color.red(m.color), Color.green(m.color), Color.blue(m.color))
+                val outer = Color.argb(0, Color.red(m.color), Color.green(m.color), Color.blue(m.color))
+                along(pts, r * 0.22f) { x, y ->
+                    p.shader = android.graphics.RadialGradient(x, y, r, inner, outer, android.graphics.Shader.TileMode.CLAMP)
+                    c.drawCircle(x, y, r, p)
+                }
+                p.shader = null
+            }
+            Brush.GLITTER -> {
+                // キラキラ：うすい 下地 に、ひかる つぶ と ほし
+                p.color = m.color
+                p.alpha = 90
+                p.strokeWidth = w * 0.8f
+                if (!single) c.drawPath(path(pts), p)
+                p.style = Paint.Style.FILL
+                along(pts, w * 0.35f) { x, y ->
+                    repeat(3) {
+                        val gx = x + (rnd.nextFloat() - 0.5f) * w * 1.4f; val gy = y + (rnd.nextFloat() - 0.5f) * w * 1.4f
+                        val k = rnd.nextFloat()
+                        p.color = when {
+                            k < 0.15f -> Color.WHITE
+                            k < 0.3f -> Color.HSVToColor(floatArrayOf(rnd.nextFloat() * 360f, 0.5f, 1f))
+                            else -> lighten(shade(m.color, 0.8f + rnd.nextFloat() * 0.4f), rnd.nextFloat() * 0.5f)
+                        }
+                        p.alpha = 180 + rnd.nextInt(75)
+                        if (rnd.nextFloat() < 0.12f) {
+                            // ほし（4 ほん の とげ）
+                            val r = w * (0.25f + rnd.nextFloat() * 0.3f)
+                            val st = Path().apply {
+                                moveTo(gx, gy - r); lineTo(gx + r * 0.18f, gy - r * 0.18f); lineTo(gx + r, gy); lineTo(gx + r * 0.18f, gy + r * 0.18f)
+                                lineTo(gx, gy + r); lineTo(gx - r * 0.18f, gy + r * 0.18f); lineTo(gx - r, gy); lineTo(gx - r * 0.18f, gy - r * 0.18f); close()
+                            }
+                            c.drawPath(st, p)
+                        } else c.drawCircle(gx, gy, w * (0.04f + rnd.nextFloat() * 0.07f), p)
                     }
                 }
             }
@@ -348,6 +470,7 @@ object Paintings {
         is Stroke -> JSONObject().put("t", "s").put("c", m.color).put("w", m.width.toDouble()).put("b", m.brush.name).put("seed", m.seed)
             .put("p", JSONArray().apply { m.points.forEach { put(Math.round(it * 10) / 10.0) } })
             .apply { m.pressures?.let { pr -> put("pr", JSONArray().apply { pr.forEach { put(Math.round(it * 100) / 100.0) } }) } }
+            .apply { if (m.opacity < 0.99f) put("o", Math.round(m.opacity * 100) / 100.0) }
         is Fill -> JSONObject().put("t", "f").put("x", m.x.toDouble()).put("y", m.y.toDouble()).put("c", m.color)
         is Stamp -> JSONObject().put("t", "e").put("x", m.x.toDouble()).put("y", m.y.toDouble()).put("e", m.emoji).put("size", m.size.toDouble()).putOpt("img", m.image).apply { if (m.rot != 0f) put("r", m.rot.toDouble()) }
     }
@@ -359,6 +482,7 @@ object Paintings {
                 FloatArray(a.length()) { a.getDouble(it).toFloat() }, o.getInt("c"), o.getDouble("w").toFloat(),
                 runCatching { Brush.valueOf(o.getString("b")) }.getOrDefault(Brush.PEN), o.optInt("seed"),
                 o.optJSONArray("pr")?.let { pr -> FloatArray(pr.length()) { pr.getDouble(it).toFloat() } },
+                o.optDouble("o", 1.0).toFloat(),
             )
         }
         "f" -> Fill(o.getDouble("x").toFloat(), o.getDouble("y").toFloat(), o.getInt("c"))

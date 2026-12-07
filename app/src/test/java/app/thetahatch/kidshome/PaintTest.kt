@@ -22,4 +22,18 @@ class PaintTest {
         val rot = Stamp(10f, 20f, "", 64f, "abc", 45f)
         assertEquals(rot, Paintings.fromJson(Paintings.toJson(rot)))
     }
+
+    @Test
+    fun newBrushesAndOpacity() {
+        // あたらしい 画材 と こさ が のこる。ふるい 絵（o が ない）は こさ 1
+        Brush.entries.forEach { b ->
+            val s = Stroke(floatArrayOf(0f, 0f, 10f, 10f), 0xFF00FF00.toInt(), 8f, b, 1, null, 0.4f)
+            val back = Paintings.fromJson(Paintings.toJson(s)) as Stroke
+            assertEquals(b, back.brush)
+            assertEquals(0.4f, back.opacity, 0.001f)
+        }
+        val old = Paintings.toJson(Stroke(floatArrayOf(0f, 0f), 0, 8f, Brush.PEN, 1))
+        assertTrue(!old.has("o"))
+        assertEquals(1f, (Paintings.fromJson(old) as Stroke).opacity, 0.001f)
+    }
 }

@@ -49,15 +49,29 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.roundToInt
 
-/** ホームの上に はった ふせん。ゆびで うごかせて、タップで大きく見る・はがす */
+/**
+ * ホームの上に はった ふせん。ゆびで うごかせて、タップで大きく見る・はがす。
+ * 小さめ に して、はじめ は 下 の はし に ならべる。左下 の 📌 で ぜんぶ しまえる（おぼえる）。
+ */
 @Composable
 fun StickerLayer(theme: KidTheme, stickers: List<Sticker>, width: Dp, height: Dp) {
+    if (stickers.isEmpty()) return
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("home", android.content.Context.MODE_PRIVATE) }
+    var hidden by remember { mutableStateOf(prefs.getBoolean("stickersHidden", false)) }
     var open by remember { mutableStateOf<Sticker?>(null) }
-    stickers.forEach { s ->
+    if (!hidden) stickers.forEach { s ->
         androidx.compose.runtime.key(s.id) {
             if (s.stamp != null) FloatingStamp(s, width, height) { open = s } else StickerNote(theme, s, width, height) { open = s }
         }
     }
+    // 📌 しまう・だす
+    Box(
+        Modifier.offset(x = 6.dp, y = height - 52.dp).clip(RoundedCornerShape(12.dp))
+            .background(Color.White.copy(alpha = 0.85f)).border(2.dp, theme.outline.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+            .pointerInput(hidden) { detectTapGestures { hidden = !hidden; prefs.edit().putBoolean("stickersHidden", hidden).apply() } }
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+    ) { Text(if (hidden) "📌 ${stickers.size}" else "📌 しまう", fontSize = 14.sp, color = theme.outline) }
     open?.let { s -> StickerDialog(theme, s) { open = null } }
 }
 
@@ -85,7 +99,7 @@ private fun StickerNote(theme: KidTheme, s: Sticker, width: Dp, height: Dp, onOp
         Modifier
             .offset { IntOffset(pos.x.roundToInt(), pos.y.roundToInt()) }
             .rotate(s.rotation)
-            .width(150.dp)
+            .width(100.dp)
             .stickerShadow(theme.outline.copy(alpha = 0.35f), 4.dp, 4.dp)
             .background(Color(s.color))
             .border(2.dp, theme.outline.copy(alpha = 0.5f))
@@ -96,17 +110,17 @@ private fun StickerNote(theme: KidTheme, s: Sticker, width: Dp, height: Dp, onOp
                 )
             }
             .pointerInput(s.id) { detectTapGestures { onOpen() } }
-            .padding(start = 8.dp, end = 8.dp, top = 14.dp, bottom = 8.dp),
+            .padding(start = 6.dp, end = 6.dp, top = 10.dp, bottom = 6.dp),
     ) {
         if (img != null) {
-            Image(img, null, Modifier.fillMaxWidth().heightIn(max = 140.dp), contentScale = ContentScale.Fit)
+            Image(img, null, Modifier.fillMaxWidth().heightIn(max = 90.dp), contentScale = ContentScale.Fit)
         } else {
-            Text(s.text, fontFamily = DotFont, fontSize = 15.sp, color = theme.outline, maxLines = 6, overflow = TextOverflow.Ellipsis)
+            Text(s.text, fontFamily = DotFont, fontSize = 12.sp, color = theme.outline, maxLines = 4, overflow = TextOverflow.Ellipsis)
         }
         // マスキングテープ
         Box(
             Modifier.align(Alignment.TopCenter).offset(y = (-22).dp).size(width = 56.dp, height = 18.dp)
-                .rotate(-4f).background(theme.titleBars[0].copy(alpha = 0.75f))
+                .rotate(-4f).background(theme.titleBars[0].copy(alpha = 0.75f)).size(width = 40.dp, height = 12.dp)
         )
     }
 }
@@ -137,7 +151,7 @@ private fun FloatingStamp(s: Sticker, width: Dp, height: Dp, onOpen: () -> Unit)
         Modifier
             .offset { IntOffset(pos.x.roundToInt(), (pos.y + bob * density.density).roundToInt()) }
             .rotate(s.rotation + tilt)
-            .size(130.dp)
+            .size(84.dp)
             .pointerInput(s.id) {
                 detectDragGestures(
                     onDrag = { change, d -> change.consume(); pos += d },
