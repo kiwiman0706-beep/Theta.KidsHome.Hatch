@@ -99,6 +99,8 @@ dependencies {
 // スクショ：./gradlew :app:testDebugUnitTest --tests '*ShotsTest*' -Pshots=1
 tasks.withType<Test>().configureEach {
     systemProperty("shots", if (project.hasProperty("shots")) "1" else "0")
+    // スクショ の テスト は -Pshots の とき だけ（CI では Robolectric の Android 本体 を とりに いかない）
+    if (!project.hasProperty("shots")) exclude("**/shots/**")
     systemProperty("roborazzi.test.record", "true")
     maxHeapSize = "3g"
 }
