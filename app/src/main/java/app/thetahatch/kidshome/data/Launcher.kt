@@ -68,11 +68,21 @@ object Launcher {
         }.getOrNull()
     }
 
+    /** タイル の 絵：アプリ は アプリ の アイコン、リンク は ページ から とった アイコン（なければ null で えもじ） */
+    fun tileIcon(context: Context, tile: Tile): ImageBitmap? = when {
+        tile.type == TileType.APP && tile.packageName != null -> icon(context, tile.packageName)
+        tile.type == TileType.LINK && tile.icon != null -> iconCache.getOrPut("file:" + tile.icon) {
+            runCatching { android.graphics.BitmapFactory.decodeFile(java.io.File(java.io.File(context.filesDir, "tileicons"), tile.icon).path)?.asImageBitmap() }.getOrNull()
+        }
+        else -> null
+    }
+
     fun launch(context: Context, tile: Tile) {
         val ok = when (tile.type) {
             TileType.APP -> launchApp(context, tile.packageName ?: return)
             TileType.VIDEO -> openVideo(context, tile.url ?: return, tile.packageName)
             TileType.CALL -> openVideo(context, tile.url ?: return, null)
+            TileType.LINK -> openVideo(context, tile.url ?: return, null)
             TileType.DRAWING, TileType.INSTRUMENT, TileType.EDUPAD, TileType.WORDPRO, TileType.PUZZLE, TileType.TYPING, TileType.MOJI, TileType.KUKU, TileType.MAP, TileType.TASU, TileType.DICT, TileType.SOROBAN, TileType.HISSAN, TileType.JAPAN, TileType.REGISTER, TileType.CODING, TileType.TOUCH, TileType.SUGOROKU, TileType.PURIKURA, TileType.DRIVE -> true
         }
         if (!ok) Toast.makeText(context, "ひらけなかったよ…\nおうちのひとに きいてね", Toast.LENGTH_LONG).show()

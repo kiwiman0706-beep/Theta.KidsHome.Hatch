@@ -33,7 +33,8 @@ class MojiPadView(context: Context) : View(context) {
     private var predicted: List<FloatArray> = emptyList()
     private var pointer = -1
     private var stylus = false
-    private val predictor = MotionEventPredictor.newInstance(this)
+    // 予測 が つかえない 端末 でも 書ける よう に（とれなければ 予測 なし）
+    private val predictor: MotionEventPredictor? by lazy { runCatching { MotionEventPredictor.newInstance(this) }.getOrNull() }
     private var cache: Bitmap? = null
     private var dirty = true
     private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 3f; pathEffect = DashPathEffect(floatArrayOf(14f, 12f), 0f) }
@@ -55,7 +56,7 @@ class MojiPadView(context: Context) : View(context) {
                 requestUnbufferedDispatch(e)
                 parent?.requestDisallowInterceptTouchEvent(true)
                 pointer = e.getPointerId(0)
-                predictor.record(e)
+                predictor?.record(e)
                 cur.clear(); predicted = emptyList()
                 cur += pt(e.x, e.y, e.pressure)
                 invalidate()
@@ -64,11 +65,11 @@ class MojiPadView(context: Context) : View(context) {
             MotionEvent.ACTION_MOVE -> {
                 val i = e.findPointerIndex(pointer)
                 if (i < 0) return true
-                predictor.record(e)
+                predictor?.record(e)
                 for (h in 0 until e.historySize) cur += pt(e.getHistoricalX(i, h), e.getHistoricalY(i, h), e.getHistoricalPressure(i, h))
                 cur += pt(e.getX(i), e.getY(i), e.getPressure(i))
                 predicted = runCatching {
-                    predictor.predict()?.let { p ->
+                    predictor?.predict()?.let { p ->
                         val j = p.findPointerIndex(pointer).coerceAtLeast(0)
                         val out = ArrayList<FloatArray>()
                         for (h in 0 until p.historySize) out += pt(p.getHistoricalX(j, h), p.getHistoricalY(j, h), p.getHistoricalPressure(j, h))
@@ -82,7 +83,7 @@ class MojiPadView(context: Context) : View(context) {
             }
             MotionEvent.ACTION_UP -> {
                 if (pointer < 0) return true
-                predictor.record(e)
+                predictor?.record(e)
                 val i = e.findPointerIndex(pointer)
                 if (i >= 0) cur += pt(e.getX(i), e.getY(i), e.getPressure(i))
                 val s = cur.toList()

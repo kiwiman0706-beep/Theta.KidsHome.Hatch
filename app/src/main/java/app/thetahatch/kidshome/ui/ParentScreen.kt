@@ -511,6 +511,10 @@ private fun ProfileEditor(profile: Profile, canDelete: Boolean, onDelete: () -> 
     var editing by remember { mutableStateOf<Tile?>(null) }
     var addingVideo by remember { mutableStateOf(false) }
     var addingCall by remember { mutableStateOf(false) }
+    // 🔗 QR で よんだ ページ を タイル に（おかし の はこ の「ひみつ の ゲーム」など）
+    var linkUrl by remember { mutableStateOf<String?>(null) }
+    val scanLink = rememberQrScanner("ページ の QR コード を うつしてください") { v -> linkUrl = v.trim() }
+    linkUrl?.let { u -> LinkTileDialog(u, onDismiss = { linkUrl = null }) { t -> Store.addTiles(profile.id, listOf(t)); linkUrl = null } }
     var confirmDelete by remember { mutableStateOf(false) }
 
     // 名前は入力中に毎回保存すると重いので、ローカルに持って確定時に保存
@@ -551,6 +555,7 @@ private fun ProfileEditor(profile: Profile, canDelete: Boolean, onDelete: () -> 
     FlowRow8 {
         Button(onClick = { addingVideo = true }) { Text("🎬 どうがリンクを追加") }
         Button(onClick = { showAppPicker = true }) { Text("📱 アプリを追加") }
+        Button(onClick = { scanLink() }) { Text("🔗 QR で リンク を追加") }
         OutlinedButton(onClick = { addingCall = true }) { Text("📞 でんわボタンを追加") }
         if (profile.tiles.none { it.type == TileType.EDUPAD }) {
             OutlinedButton(onClick = { Store.addTiles(profile.id, listOf(AppConfig.edupadTile())) }) { Text("🌀 くるくる思考パッドを追加") }
@@ -665,9 +670,7 @@ private fun move(profile: Profile, from: Int, to: Int) = Store.updateProfile(pro
 @Composable
 private fun TileRow(tile: Tile, onUp: (() -> Unit)?, onDown: (() -> Unit)?, onEdit: () -> Unit, onDelete: () -> Unit) {
     val context = LocalContext.current
-    val icon = remember(tile.packageName) {
-        if (tile.type == TileType.APP && tile.packageName != null) Launcher.icon(context, tile.packageName) else null
-    }
+    val icon = remember(tile.packageName, tile.icon) { Launcher.tileIcon(context, tile) }
     val missing = remember(tile.packageName) {
         tile.type == TileType.APP && tile.packageName != null && !Launcher.isInstalled(context, tile.packageName)
     }
@@ -701,6 +704,7 @@ private fun TileRow(tile: Tile, onUp: (() -> Unit)?, onDown: (() -> Unit)?, onEd
                     TileType.HISSAN -> add("ひっさん でんたく（内蔵）")
                     TileType.JAPAN -> add("にっぽん パズル（内蔵）")
                     TileType.DRIVE -> add("ドライブ マップ（内蔵）")
+                    TileType.LINK -> add("🔗 " + (tile.url?.let { android.net.Uri.parse(it).host } ?: "リンク"))
                     TileType.REGISTER -> add("おみせやさん（内蔵）")
                     TileType.CODING -> add("うごかして ゴール（プログラミング、内蔵）")
                     TileType.TOUCH -> add("タッチ で あそぼ（内蔵）")

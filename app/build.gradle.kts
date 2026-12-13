@@ -15,8 +15,8 @@ android {
         applicationId = "app.thetahatch.kidshome"
         minSdk = 29
         targetSdk = 35
-        versionCode = 112
-        versionName = "1.0.12"
+        versionCode = 113
+        versionName = "1.0.13"
     }
 
     signingConfigs {
@@ -30,6 +30,10 @@ android {
             keyAlias = System.getenv("ANDROID_KEY_ALIAS")
             keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
         }
+    }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
     }
 
     buildTypes {
@@ -83,4 +87,18 @@ dependencies {
     implementation("androidx.media3:media3-session:1.4.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
+    // 画面 の スクショ を テスト の 中 で 撮る（Robolectric ＋ Roborazzi。デザイン の 見なおし 用）
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.39.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.39.0")
+    testImplementation(composeBom)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+}
+
+// スクショ：./gradlew :app:testDebugUnitTest --tests '*ShotsTest*' -Pshots=1
+tasks.withType<Test>().configureEach {
+    systemProperty("shots", if (project.hasProperty("shots")) "1" else "0")
+    systemProperty("roborazzi.test.record", "true")
+    maxHeapSize = "3g"
 }

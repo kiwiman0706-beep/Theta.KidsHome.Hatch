@@ -207,7 +207,7 @@ fun HomeScreen(
         )
     }
     // へや で つかう、タブ には ない まとめ（おもちゃばこ＝アプリ、でんわ）
-    val appTiles = profile.tiles.filter { it.type == TileType.APP && !it.isVideo }
+    val appTiles = profile.tiles.filter { (it.type == TileType.APP || it.type == TileType.LINK) && !it.isVideo }
     val callTiles = profile.tiles.filter { it.type == TileType.CALL }
     val allTabs = tabs + listOfNotNull(
         appTiles.takeIf { it.isNotEmpty() }?.let { KidTab("room:apps", TabKind.CATEGORY, "🧸", "アプリ", tiles = it) },
@@ -215,8 +215,8 @@ fun HomeScreen(
         KidTab("room:music", TabKind.MUSIC_REMOTE, "🎵", "おんがく"),
     )
     val tvKeys = tabs.filter { it.kind == TabKind.VIDEO || it.kind == TabKind.LOCAL_VIDEO }.map { it.key } +
-        profile.tiles.filter { it.type == TileType.APP && it.isVideo }.let { if (it.isNotEmpty()) listOf("room:tvapps") else emptyList() }
-    val tvApps = profile.tiles.filter { it.type == TileType.APP && it.isVideo }
+        profile.tiles.filter { (it.type == TileType.APP || it.type == TileType.LINK) && it.isVideo }.let { if (it.isNotEmpty()) listOf("room:tvapps") else emptyList() }
+    val tvApps = profile.tiles.filter { (it.type == TileType.APP || it.type == TileType.LINK) && it.isVideo }
     val roomTabs = allTabs + listOfNotNull(tvApps.takeIf { it.isNotEmpty() }?.let { KidTab("room:tvapps", TabKind.CATEGORY, "📺", "どうがアプリ", tiles = it) })
     fun open(keys: List<String>) { if (keys.isNotEmpty()) { overlay = keys; overlayKey = keys.first() } }
     fun builtins(vararg types: TileType) = types.mapNotNull { t -> profile.tiles.firstOrNull { it.type == t } }
@@ -818,9 +818,7 @@ private fun TileGrid(tiles: List<Tile>, theme: KidTheme, locked: Boolean, modifi
 @Composable
 private fun TileWindow(tile: Tile, theme: KidTheme, index: Int, locked: Boolean, onClick: () -> Unit) {
     val context = LocalContext.current
-    val icon = remember(tile.packageName, tile.type) {
-        if (tile.type == TileType.APP && tile.packageName != null) Launcher.icon(context, tile.packageName) else null
-    }
+    val icon = remember(tile.packageName, tile.type, tile.icon) { Launcher.tileIcon(context, tile) }
     val title = when {
         locked -> "ロックちゅう"
         tile.type == TileType.VIDEO -> tile.url?.let { Launcher.detectService(it)?.name } ?: "どうが"
@@ -839,6 +837,7 @@ private fun TileWindow(tile: Tile, theme: KidTheme, index: Int, locked: Boolean,
         tile.type == TileType.HISSAN -> "ひっさん"
         tile.type == TileType.JAPAN -> "にっぽん"
         tile.type == TileType.DRIVE -> "ドライブ"
+        tile.type == TileType.LINK -> if (tile.isVideo) "どうが" else "リンク"
         tile.type == TileType.REGISTER -> "おみせ"
         tile.type == TileType.CODING -> "プログラミング"
         tile.type == TileType.TOUCH -> "タッチ"

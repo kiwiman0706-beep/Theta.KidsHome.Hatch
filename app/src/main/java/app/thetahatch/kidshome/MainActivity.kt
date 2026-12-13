@@ -146,6 +146,8 @@ class MainActivity : ComponentActivity() {
             // 🪙 +1
             app.thetahatch.kidshome.ui.PointsToast()
             app.thetahatch.kidshome.ui.EarnNav.open = { k -> screen = when (k) { "moji" -> Screen.MOJI; "kuku" -> Screen.KUKU; else -> Screen.TASU } }
+            // スクショ 用（テスト から 画面 を ひらく）
+            ShotNav.go = { n -> screen = Screen.valueOf(n) }
             // 💌 かぞく の チャット：30 びょう ごと に とってくる
             app.thetahatch.kidshome.ui.ChatToast()
             // 🎹 足した 曲 が かわったら ほか の タブレット へ
@@ -221,4 +223,9 @@ class MainActivity : ComponentActivity() {
             hide(WindowInsetsCompat.Type.systemBars())
         }
     }
+}
+
+/** テスト（ShotsTest）から 画面 を きりかえる ため の 入口。ふだん は つかわない */
+object ShotNav {
+    var go: ((String) -> Unit)? = null
 }

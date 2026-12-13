@@ -192,6 +192,7 @@ object SheetSync {
                             Tile(id = id, type = TileType.APP, label = label.ifEmpty { target }, packageName = pkg, emoji = emoji ?: "⭐",
                                 isVideo = video || pkg in Launcher.videoPackages)
                         }
+                        "リンク" -> if (target.isEmpty()) null else Tile(id = id, type = TileType.LINK, label = label.ifEmpty { "リンク" }, url = target, emoji = emoji ?: "🔗", isVideo = video)
                         "おえかき" -> Tile(id = id, type = TileType.DRAWING, label = label.ifEmpty { "おえかき" }, emoji = emoji ?: "🎨")
                         "がっき" -> Tile(id = id, type = TileType.INSTRUMENT, label = label.ifEmpty { "がっき" }, emoji = emoji ?: "🎹")
                         "ちず" -> Tile(id = id, type = TileType.MAP, label = label.ifEmpty { "ちず" }, emoji = emoji ?: "🗺️")
@@ -300,7 +301,7 @@ object SheetSync {
                     listOf(
                         who(p),
                         when (t.type) {
-                            TileType.VIDEO -> "どうが"; TileType.APP -> "アプリ"; TileType.DRAWING -> "おえかき"; TileType.CALL -> "でんわ"; TileType.INSTRUMENT -> "がっき"; TileType.EDUPAD -> "くるくる"; TileType.WORDPRO -> "わーぷろ"; TileType.PUZZLE -> "パズル"; TileType.TYPING -> "タイピング"; TileType.MOJI -> "もじ"; TileType.KUKU -> "くく"; TileType.MAP -> "ちず"; TileType.TASU -> "たしざん"; TileType.DICT -> "じしょ"; TileType.SOROBAN -> "そろばん"; TileType.HISSAN -> "ひっさん"; TileType.JAPAN -> "にっぽん"; TileType.REGISTER -> "おみせ"; TileType.CODING -> "プログラミング"; TileType.TOUCH -> "タッチ"; TileType.SUGOROKU -> "すごろく"; TileType.PURIKURA -> "プリクラ"; TileType.DRIVE -> "ドライブ"
+                            TileType.VIDEO -> "どうが"; TileType.APP -> "アプリ"; TileType.DRAWING -> "おえかき"; TileType.CALL -> "でんわ"; TileType.INSTRUMENT -> "がっき"; TileType.EDUPAD -> "くるくる"; TileType.WORDPRO -> "わーぷろ"; TileType.PUZZLE -> "パズル"; TileType.TYPING -> "タイピング"; TileType.MOJI -> "もじ"; TileType.KUKU -> "くく"; TileType.MAP -> "ちず"; TileType.TASU -> "たしざん"; TileType.DICT -> "じしょ"; TileType.SOROBAN -> "そろばん"; TileType.HISSAN -> "ひっさん"; TileType.JAPAN -> "にっぽん"; TileType.REGISTER -> "おみせ"; TileType.CODING -> "プログラミング"; TileType.TOUCH -> "タッチ"; TileType.SUGOROKU -> "すごろく"; TileType.PURIKURA -> "プリクラ"; TileType.DRIVE -> "ドライブ"; TileType.LINK -> "リンク"
                         },
                         t.label,
                         when (t.type) { TileType.APP -> t.packageName.orEmpty(); else -> t.url.orEmpty() },
