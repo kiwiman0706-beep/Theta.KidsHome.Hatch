@@ -122,6 +122,8 @@ private val VASE = R(990f, 150f, 120f, 180f)
 // 🌳 カフェ の へや（絵 の 素材）の とき の 大きさ
 private val RADIO_C = R(370f, 655f, 150f, 135f)
 private val BUNNY = R(700f, 520f, 210f, 440f)
+// ほか の 4 にん の しまい（すこし 小さく、へや の あちこち に）
+private val SISTERS = listOf(R(110f, 690f, 160f, 290f), R(300f, 755f, 135f, 245f), R(545f, 785f, 120f, 215f), R(1010f, 765f, 130f, 235f))
 
 private enum class Slide { CLOCK, CALENDAR, TIMETABLE }
 
@@ -224,7 +226,15 @@ fun RoomView(
             }
             val dollGuide = remember(app.thetahatch.kidshome.data.DollPack.version, app.thetahatch.kidshome.data.DollPack.pack, profile.id) { app.thetahatch.kidshome.data.DollPack.guideOn(context, profile.id) }
             val bunnyArt = if (cafe) remember(RoomArt.version.intValue, profile.id, theme.id) { RoomArt.get(context, "bunny_" + RoomArt.bunny(context, profile.id, theme) + ".webp") } else null
-            if (bunnyArt != null) BunnyMascot(theme, mascotLine, u, playful, bunnyArt, onMascot, tintF)
+            if (bunnyArt != null) {
+                // 🐰 5 にん しまい：えらんだ 子 は まんなか に 大きく、ほか の 4 にん は へや の あちこち に
+                val main = RoomArt.bunny(context, profile.id, theme)
+                RoomArt.BUNNIES.filter { it.first != main }.forEachIndexed { i, (id, name) ->
+                    val art = remember(id, RoomArt.version.intValue) { RoomArt.get(context, "bunny_$id.webp") }
+                    if (art != null && i < SISTERS.size) SisterBunny(theme, SISTERS[i], name, art, u, playful, i, tintF)
+                }
+                BunnyMascot(theme, mascotLine, u, playful, bunnyArt, onMascot, tintF)
+            }
             else if (dollGuide || (GuidePack.installed && GuidePack.sprites != null)) {
                 // ガイド役（パラパラ漫画）
                 var center by remember { mutableStateOf(Offset.Zero) }
@@ -324,6 +334,21 @@ private fun ArtThing(r: R, u: Dp, onClick: () -> Unit, draw: DrawScope.() -> Uni
             if (focused) drawRoundRect(Color(0xFFFFB300), style = Stroke(6.dp.toPx()), cornerRadius = CornerRadius(12.dp.toPx()))
         }
     }
+}
+
+/** 🐰 しまい の ひとり（小さめ）：ゆらゆら、さわる と なまえ を いう */
+@Composable
+private fun SisterBunny(theme: KidTheme, r: R, name: String, art: androidx.compose.ui.graphics.ImageBitmap, u: Dp, playful: Boolean, index: Int, tint: androidx.compose.ui.graphics.ColorFilter?) {
+    val idle = rememberInfiniteTransition(label = "sis$index")
+    val bob by idle.animateFloat(0f, -6f, infiniteRepeatable(tween(900 + index * 170), RepeatMode.Reverse), label = "bob")
+    var line by remember { mutableStateOf("") }
+    var n by remember { mutableIntStateOf(0) }
+    val lines = listOf("$name だよ！", "あそぼ！", "なに してるの？", "$name、だいすき？", "えへへ")
+    Box(
+        Modifier.offset(u * r.x, u * (r.y + (if (playful) bob else 0f))).size(u * r.w, u * r.h)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { line = lines[n % lines.size]; n++ },
+    ) { Canvas(Modifier.fillMaxSize()) { drawFit(art, tint = tint) } }
+    if (line.isNotEmpty()) Bubble(theme, line, r.x + r.w / 2, r.y + 10f, u)
 }
 
 /** 🐰 うさぎ の しまい：ゆらゆら して、さわる と おしゃべり */
