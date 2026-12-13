@@ -170,7 +170,10 @@ fun RoomView(
         val oy = (maxHeight - u * RH) / 2
         Box(Modifier.size(u * RW, u * RH).clip(RoundedCornerShape(u * 28f)).border(3.dp, theme.outline, RoundedCornerShape(u * 28f))) {
             val cafe = theme.cafe
-            val bgArt = if (cafe) roomArt(RoomArt.background(theme)) else null
+            // 行事 の 日 は その かざり付け、ない 日 は 季節 の かざり（おやメニュー で「なし」なら かざらない）
+            val evNow = roomEventSetting.let { if (it == "auto") RoomSeason.eventOf(cal) else if (it == "none") null else it }
+            val bgKey = if (roomEventSetting == "none") null else evNow ?: RoomArt.seasonKey()
+            val bgArt = if (cafe) roomArt(RoomArt.background(theme, bgKey)) ?: roomArt(RoomArt.background(theme)) else null
             if (bgArt != null) androidx.compose.foundation.Image(bgArt, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
             else Canvas(Modifier.fillMaxSize()) { roomBack(theme) }
 
@@ -240,7 +243,7 @@ fun RoomView(
             }
             // 🎄 行事 の かざり
             val ev = remember(cal.get(Calendar.DAY_OF_YEAR), roomEventSetting) { roomEventSetting.let { if (it == "auto") RoomSeason.eventOf(cal) else if (it == "none") null else it } }
-            if (ev != null) Canvas(Modifier.fillMaxSize()) {
+            if (ev != null && bgArt == null) Canvas(Modifier.fillMaxSize()) {
                 val k = size.width / RW
                 withTransform({ scale(k, k, pivot = Offset.Zero) }) { seasonDecor(ev, theme.outline) }
             }

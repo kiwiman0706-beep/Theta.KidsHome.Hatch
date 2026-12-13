@@ -42,7 +42,19 @@ object RoomArt {
 
     val version = androidx.compose.runtime.mutableIntStateOf(0)
 
-    fun background(theme: KidTheme) = if (theme.id == "cafe_pink") "room_pink.webp" else "room_sora.webp"
+    /** へや の 絵：key は 行事（newyear・christmas など）か 季節（spring・summerday・autumn・winter）。なければ かざり なし */
+    fun background(theme: KidTheme, key: String? = null): String {
+        val c = if (theme.id == "cafe_pink") "pink" else "sora"
+        return if (key != null) "room_${c}_$key.webp" else "room_$c.webp"
+    }
+
+    /** 行事 が ない 日 の 季節 の かざり */
+    fun seasonKey(): String = when (app.thetahatch.kidshome.data.Ambience.season()) {
+        app.thetahatch.kidshome.data.Ambience.Season.SPRING -> "spring"
+        app.thetahatch.kidshome.data.Ambience.Season.SUMMER -> "summerday"
+        app.thetahatch.kidshome.data.Ambience.Season.AUTUMN -> "autumn"
+        app.thetahatch.kidshome.data.Ambience.Season.WINTER -> "winter"
+    }
 }
 
 @Composable
