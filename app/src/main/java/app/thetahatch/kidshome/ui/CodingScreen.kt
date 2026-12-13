@@ -134,7 +134,7 @@ fun CodingScreen(onBack: () -> Unit) {
         running = false
     }
 
-    Column(Modifier.fillMaxSize().background(theme.bgBottom).windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp)) {
+    Column(Modifier.fillMaxSize().screenBg(theme).windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             RetroIconButton("🏠", theme, onClick = onBack)
             DotText("うごかして ゴール", theme, 26, theme.text, modifier = Modifier.padding(start = 10.dp))

@@ -116,7 +116,7 @@ fun JapanPuzzleScreen(onBack: () -> Unit) {
 
     fun start(m: Int) { mode = m; placed = emptySet(); info = null }
 
-    Column(Modifier.fillMaxSize().background(theme.bgBottom).windowInsetsPadding(WindowInsets.safeDrawing).padding(14.dp)) {
+    Column(Modifier.fillMaxSize().screenBg(theme).windowInsetsPadding(WindowInsets.safeDrawing).padding(14.dp)) {
         if (yuruBook) YuruBook(theme, kana) { yuruBook = false }
         Row(verticalAlignment = Alignment.CenterVertically) {
             RetroIconButton("🏠", theme, onClick = onBack)

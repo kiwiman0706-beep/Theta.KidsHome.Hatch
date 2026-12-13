@@ -79,7 +79,7 @@ fun SugorokuScreen(onBack: () -> Unit) {
     val theme = themeById(Store.config.currentProfile.themeId)
     var players by remember { mutableStateOf<List<Player>?>(null) }
     var level by remember { mutableIntStateOf(0) }
-    Box(Modifier.fillMaxSize().background(theme.bgBottom).windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp)) {
+    Box(Modifier.fillMaxSize().screenBg(theme).windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp)) {
         val ps = players
         if (ps == null) Setup(theme, level, { level = it }, onBack) { players = it }
         else Game(theme, ps, level, onQuit = { players = null })

@@ -609,18 +609,26 @@ private fun Bookshelf(theme: KidTheme, shelves: List<Shelf>, u: Dp, onShelf: (Sh
                     Row(Modifier.align(Alignment.BottomStart).padding(start = u * 4f), verticalAlignment = Alignment.Bottom) {
                         val books = s.tiles.map { it.emoji }.ifEmpty { listOf(s.emoji) }
                         books.take(5).forEachIndexed { j, e ->
-                            Box(
-                                Modifier.padding(end = u * 3f).size(u * 50f, u * (92f + (j % 3) * 12f)).clip(RoundedCornerShape(u * 6f))
+                            val bookArt = roomArtAsset("icon/book_${(i * 3 + j) % 5 + 1}.webp")
+                            val bw = u * 50f; val bh = u * (100f + (j % 3) * 12f)
+                            if (bookArt != null) Box(Modifier.padding(end = u * 3f).size(bw, bh), contentAlignment = Alignment.Center) {
+                                androidx.compose.foundation.Image(bookArt, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
+                                EmojiIcon(e, u * 46f)
+                            } else Box(
+                                Modifier.padding(end = u * 3f).size(bw, bh).clip(RoundedCornerShape(u * 6f))
                                     .background(BookColors[(i * 3 + j) % BookColors.size]).border(2.dp, o.copy(alpha = 0.7f), RoundedCornerShape(u * 6f)),
                                 contentAlignment = Alignment.Center,
                             ) { Text(e, fontSize = (u.value * 28).sp) }
                         }
                     }
-                    Text(
-                        "${s.emoji} ${s.title}", fontFamily = DotFont, fontSize = (u.value * 22).sp, color = o, maxLines = 1, softWrap = false,
-                        modifier = Modifier.align(Alignment.TopEnd).padding(u * 4f).clip(RoundedCornerShape(u * 10f)).background(Color.White.copy(alpha = 0.92f))
-                            .border(2.dp, o.copy(alpha = 0.6f), RoundedCornerShape(u * 10f)).padding(horizontal = u * 10f),
-                    )
+                    Row(
+                        Modifier.align(Alignment.TopEnd).padding(u * 4f).clip(RoundedCornerShape(u * 10f)).background(Color.White.copy(alpha = 0.92f))
+                            .border(2.dp, o.copy(alpha = 0.6f), RoundedCornerShape(u * 10f)).padding(horizontal = u * 8f),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        EmojiIcon(s.emoji, u * 26f)
+                        Text(" ${s.title}", fontFamily = DotFont, fontSize = (u.value * 22).sp, color = o, maxLines = 1, softWrap = false)
+                    }
                 }
             }
         }

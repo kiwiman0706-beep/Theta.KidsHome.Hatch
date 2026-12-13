@@ -96,7 +96,7 @@ fun MojiScreen(onBack: () -> Unit) {
         if (next != null) index = next
     }
 
-    Column(Modifier.fillMaxSize().background(theme.bgBottom).windowInsetsPadding(WindowInsets.safeDrawing).padding(14.dp)) {
+    Column(Modifier.fillMaxSize().screenBg(theme).windowInsetsPadding(WindowInsets.safeDrawing).padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             RetroIconButton("🏠", theme, onClick = onBack)
             DotText("もじ れんしゅう", theme, 28, theme.text, modifier = Modifier.padding(start = 10.dp))

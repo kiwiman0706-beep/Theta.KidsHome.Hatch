@@ -167,7 +167,7 @@ fun DriveScreen(onBack: () -> Unit) {
     val where = remember(d, fix, heading) { if (d != null && fix != null) DriveMap.where(d, fix!!.latitude, fix!!.longitude, heading) else null }
 
     if (d == null) {
-        Box(Modifier.fillMaxSize().background(theme.bgBottom), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().screenBg(theme), contentAlignment = Alignment.Center) {
             DotText("ちず を よみこみ ちゅう…", theme, 24, theme.text)
         }
         return

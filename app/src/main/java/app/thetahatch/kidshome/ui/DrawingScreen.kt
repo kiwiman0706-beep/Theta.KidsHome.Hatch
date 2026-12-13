@@ -569,7 +569,7 @@ private fun OpenDialog(theme: KidTheme, onDismiss: () -> Unit, onOpen: (String) 
     var list by remember { mutableStateOf(Paintings.list(context)) }
     var menu by remember { mutableStateOf<Paintings.Info?>(null) }
     androidx.activity.compose.BackHandler(onBack = onDismiss)
-    Box(Modifier.fillMaxSize().background(theme.bgBottom).windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp)) {
+    Box(Modifier.fillMaxSize().screenBg(theme).windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp)) {
         Column(Modifier.fillMaxSize()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 RetroIconButton("⬅️", theme, onClick = onDismiss)

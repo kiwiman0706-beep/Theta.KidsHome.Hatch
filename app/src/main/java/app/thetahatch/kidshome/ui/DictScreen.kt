@@ -122,7 +122,7 @@ fun DictScreen(onBack: () -> Unit) {
         onDispose { t.stop(); t.shutdown() }
     }
 
-    Column(Modifier.fillMaxSize().background(theme.bgBottom).windowInsetsPadding(WindowInsets.safeDrawing).padding(14.dp)) {
+    Column(Modifier.fillMaxSize().screenBg(theme).windowInsetsPadding(WindowInsets.safeDrawing).padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             RetroIconButton("🏠", theme, onClick = onBack)
             DotText("じしょ・ひゃっかじてん", theme, 26, theme.text, modifier = Modifier.padding(start = 10.dp))

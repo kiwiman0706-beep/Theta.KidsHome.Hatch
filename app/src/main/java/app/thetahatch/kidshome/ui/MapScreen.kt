@@ -232,7 +232,7 @@ fun MapScreen(onBack: () -> Unit) {
         m.invalidate()
     }
 
-    Column(Modifier.fillMaxSize().background(theme.bgBottom).windowInsetsPadding(WindowInsets.safeDrawing).padding(14.dp)) {
+    Column(Modifier.fillMaxSize().screenBg(theme).windowInsetsPadding(WindowInsets.safeDrawing).padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             RetroIconButton("🏠", theme, onClick = onBack)
             DotText(if (editing) "ちず（へんしゅう）" else "ちず", theme, 28, theme.text, modifier = Modifier.padding(start = 4.dp))

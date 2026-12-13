@@ -136,7 +136,7 @@ fun KukuScreen(startHidden: Boolean = false, onBack: () -> Unit) {
         voice.say(listOf(Kuku.line(q.first, q.second)), slow, questionOnly = true)
     }
 
-    Column(Modifier.fillMaxSize().background(theme.bgBottom).windowInsetsPadding(WindowInsets.safeDrawing).padding(14.dp)) {
+    Column(Modifier.fillMaxSize().screenBg(theme).windowInsetsPadding(WindowInsets.safeDrawing).padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             RetroIconButton("🏠", theme, onClick = onBack)
             DotText("くくの ひょう", theme, 28, theme.text, modifier = Modifier.padding(start = 10.dp))

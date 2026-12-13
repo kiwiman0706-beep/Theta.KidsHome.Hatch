@@ -81,7 +81,7 @@ fun TasuScreen(startHard: Boolean = false, startHidden: Boolean = false, onBack:
         quiz = q; selected = q; cheer = null
     }
 
-    Column(Modifier.fillMaxSize().background(theme.bgBottom).windowInsetsPadding(WindowInsets.safeDrawing).padding(14.dp)) {
+    Column(Modifier.fillMaxSize().screenBg(theme).windowInsetsPadding(WindowInsets.safeDrawing).padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             RetroIconButton("🏠", theme, onClick = onBack)
             DotText("たしざん の ひょう", theme, 28, theme.text, modifier = Modifier.padding(start = 10.dp))

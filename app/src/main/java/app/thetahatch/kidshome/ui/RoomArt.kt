@@ -31,6 +31,13 @@ object RoomArt {
         runCatching { c.assets.open(path).use { BitmapFactory.decodeStream(it)?.asImageBitmap() } }.getOrNull()
     }
 
+    /** えもじ の 水彩 の 絵（icon/ → shop/ の じゅん に さがす。なければ null） */
+    fun emojiArt(c: Context, emoji: String): ImageBitmap? {
+        if (!UiStyle.cafe || emoji.isEmpty()) return null
+        val h = emoji.codePoints().toArray().filter { it != 0xFE0F }.joinToString("-") { Integer.toHexString(it) }
+        return asset(c, "icon/$h.webp") ?: asset(c, "shop/$h.webp")
+    }
+
     fun get(c: Context, name: String): ImageBitmap? = cache.getOrPut(name) {
         runCatching { c.assets.open("room/$name").use { BitmapFactory.decodeStream(it)?.asImageBitmap() } }.getOrNull()
     }
@@ -74,10 +81,7 @@ object RoomArt {
 @Composable
 fun ShopIcon(emoji: String, size: androidx.compose.ui.unit.Dp, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier) {
     val c = LocalContext.current
-    val img = if (UiStyle.cafe) remember(emoji) {
-        val h = emoji.codePoints().toArray().filter { it != 0xFE0F }.joinToString("-") { Integer.toHexString(it) }
-        RoomArt.asset(c, "shop/$h.webp")
-    } else null
+    val img = remember(emoji, UiStyle.cafe) { RoomArt.emojiArt(c, emoji) }
     if (img != null) androidx.compose.foundation.Image(img, null, modifier.then(androidx.compose.ui.Modifier.size(size)))
     else androidx.compose.material3.Text(emoji, fontSize = androidx.compose.ui.unit.TextUnit(size.value * 0.78f, androidx.compose.ui.unit.TextUnitType.Sp), modifier = modifier)
 }
@@ -186,4 +190,14 @@ fun DrawScope.roomLighting(hour: Int, twinkle: Float, paintedNight: Boolean = fa
             }
         }
     }
+}
+
+/** えもじ の かわり に 水彩 の 絵（あれば）。ShopIcon と おなじ */
+@Composable
+fun EmojiIcon(emoji: String, size: androidx.compose.ui.unit.Dp, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier) = ShopIcon(emoji, size, modifier)
+
+@Composable
+fun roomArtAsset(path: String): ImageBitmap? {
+    val c = LocalContext.current
+    return remember(path) { RoomArt.asset(c, path) }
 }

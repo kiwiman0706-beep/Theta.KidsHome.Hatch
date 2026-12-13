@@ -1,5 +1,6 @@
 package app.thetahatch.kidshome.ui
 
+import androidx.compose.ui.composed
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -216,7 +217,7 @@ fun RetroIconButton(
                 .border(if (focused || selected) 3.dp else 2.dp, if (focused) theme.accent else theme.outline.copy(alpha = 0.8f), shape)
                 .clickable(interactionSource = interaction, indication = null, onClick = onClick),
             contentAlignment = Alignment.Center,
-        ) { Text(emoji, fontSize = (size.value * 0.48f).sp) }
+        ) { EmojiIcon(emoji, size * 0.62f) }
         return
     }
     val shape = RoundedCornerShape(14.dp)
@@ -252,24 +253,39 @@ fun RetroBackground(theme: KidTheme, modifier: Modifier = Modifier) {
  */
 @Composable
 fun CafeBackground(theme: KidTheme, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxSize().screenBg(theme))
+}
+
+private val CafeGrain = run { val r = java.util.Random(7); List(260) { floatArrayOf(r.nextFloat(), r.nextFloat(), 0.6f + r.nextFloat() * 1.6f) } }
+private val CafeStars = run { val r = java.util.Random(11); List(28) { floatArrayOf(r.nextFloat(), r.nextFloat() * 0.55f, 1f + r.nextFloat() * 2f) } }
+
+/** 画面 の 地（カフェ の とき は 水彩紙 の 絵 ＋ 時間帯 の 色、ほか は bgBottom） */
+fun Modifier.screenBg(theme: KidTheme): Modifier = if (!theme.cafe) this.background(theme.bgBottom) else composed {
     val time = app.thetahatch.kidshome.data.Ambience.time()
-    val grain = remember { val r = java.util.Random(7); List(260) { floatArrayOf(r.nextFloat(), r.nextFloat(), 0.6f + r.nextFloat() * 1.6f) } }
-    val stars = remember { val r = java.util.Random(11); List(28) { floatArrayOf(r.nextFloat(), r.nextFloat() * 0.55f, 1f + r.nextFloat() * 2f) } }
-    Canvas(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(theme.bgTop, theme.bgBottom)))) {
-        // 水彩 の にじみ
-        val blobs = listOf(
-            floatArrayOf(0.10f, 0.15f, 0.34f), floatArrayOf(0.88f, 0.10f, 0.30f), floatArrayOf(0.72f, 0.88f, 0.42f),
-            floatArrayOf(0.18f, 0.82f, 0.30f), floatArrayOf(0.48f, 0.42f, 0.45f),
-        )
-        blobs.forEachIndexed { i, b ->
-            val c = theme.titleBars[i % theme.titleBars.size]
-            val center = Offset(size.width * b[0], size.height * b[1])
-            val r = size.minDimension * b[2]
-            drawCircle(Brush.radialGradient(listOf(c.copy(alpha = 0.30f), c.copy(alpha = 0.10f), Color.Transparent), center, r), r, center)
+    val paper = roomArt(if (theme.id == "cafe_pink") "paper_pink.webp" else "paper_sora.webp")
+    this.drawBehind {
+        drawRect(Brush.verticalGradient(listOf(theme.bgTop, theme.bgBottom)))
+        if (paper != null) {
+            // 水彩紙 の 絵（いっぱい に、はみだし は きりとる）
+            val k = maxOf(size.width / paper.width, size.height / paper.height)
+            val dw = (paper.width * k).toInt(); val dh = (paper.height * k).toInt()
+            drawImage(paper, dstOffset = androidx.compose.ui.unit.IntOffset(((size.width - dw) / 2).toInt(), ((size.height - dh) / 2).toInt()), dstSize = androidx.compose.ui.unit.IntSize(dw, dh))
+        } else {
+            // 水彩 の にじみ
+            val blobs = listOf(
+                floatArrayOf(0.10f, 0.15f, 0.34f), floatArrayOf(0.88f, 0.10f, 0.30f), floatArrayOf(0.72f, 0.88f, 0.42f),
+                floatArrayOf(0.18f, 0.82f, 0.30f), floatArrayOf(0.48f, 0.42f, 0.45f),
+            )
+            blobs.forEachIndexed { i, b ->
+                val c = theme.titleBars[i % theme.titleBars.size]
+                val center = Offset(size.width * b[0], size.height * b[1])
+                val r = size.minDimension * b[2]
+                drawCircle(Brush.radialGradient(listOf(c.copy(alpha = 0.30f), c.copy(alpha = 0.10f), Color.Transparent), center, r), r, center)
+            }
+            // 紙 の つぶ
+            val dot = theme.outline.copy(alpha = 0.05f)
+            CafeGrain.forEach { g -> drawCircle(dot, g[2].dp.toPx(), Offset(size.width * g[0], size.height * g[1])) }
         }
-        // 紙 の つぶ
-        val dot = theme.outline.copy(alpha = 0.05f)
-        grain.forEach { g -> drawCircle(dot, g[2].dp.toPx(), Offset(size.width * g[0], size.height * g[1])) }
         // 時間帯
         when (time) {
             app.thetahatch.kidshome.data.Ambience.Time.MORNING ->
@@ -280,7 +296,7 @@ fun CafeBackground(theme: KidTheme, modifier: Modifier = Modifier) {
                 drawRect(Brush.verticalGradient(listOf(Color(0x4CFF9E7A), Color(0x22FFC2A8), Color(0x0AFFE0C9))))
             app.thetahatch.kidshome.data.Ambience.Time.NIGHT -> {
                 drawRect(Brush.verticalGradient(listOf(Color(0x552B2F6B), Color(0x33303A6B), Color(0x1A303A6B))))
-                stars.forEach { s -> drawCircle(Color.White.copy(alpha = 0.7f), s[2].dp.toPx(), Offset(size.width * s[0], size.height * s[1])) }
+                CafeStars.forEach { st -> drawCircle(Color.White.copy(alpha = 0.7f), st[2].dp.toPx(), Offset(size.width * st[0], size.height * st[1])) }
             }
         }
     }

@@ -120,14 +120,14 @@ fun RegisterScreen(onBack: () -> Unit) {
     fun setMode(c: Boolean) { cashier = c; if (c) nextGuest() else reset() }
 
     if (duo && shop != null) {
-        Box(Modifier.fillMaxSize().background(theme.bgBottom).windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Box(Modifier.fillMaxSize().screenBg(theme).windowInsetsPadding(WindowInsets.safeDrawing)) {
             RegisterDuo(theme, shop, level) { duo = false }
         }
         return
     }
 
     Box(Modifier.fillMaxSize().scannerKeys(::scanned)) {
-    Column(Modifier.fillMaxSize().background(theme.bgBottom).windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp)) {
+    Column(Modifier.fillMaxSize().screenBg(theme).windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp)) {
         // みだし
         Row(verticalAlignment = Alignment.CenterVertically) {
             RetroIconButton("🏠", theme, onClick = onBack)
