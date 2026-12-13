@@ -175,7 +175,7 @@ fun RetroButton(
                 .clickable(interactionSource = interaction, indication = null, onClick = onClick)
                 .padding(horizontal = 22.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center,
-        ) { Text(text, fontFamily = KiwiFont, fontSize = fontSize.sp, color = theme.text) }
+        ) { EmojiText(text, fontSize, theme.text, KiwiFont) }
         return
     }
     val shape = RoundedCornerShape(12.dp)
@@ -231,6 +231,22 @@ fun RetroIconButton(
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Text(emoji, fontSize = (size.value * 0.48f).sp) }
+}
+
+/**
+ * 「👀 みる」の よう に あたま に えもじ が ある 文字：水彩 の 絵 が あれば 絵 ＋ 文字 に する。
+ */
+@Composable
+fun EmojiText(text: String, fontSize: Int, color: Color, font: androidx.compose.ui.text.font.FontFamily) {
+    val c = androidx.compose.ui.platform.LocalContext.current
+    val sp = text.indexOf(' ')
+    val head = if (sp > 0) text.substring(0, sp) else ""
+    val art = remember(head, UiStyle.cafe) { if (head.isNotEmpty() && head.codePointAt(0) >= 0x2190 && head.codePointAt(0) !in 0x3000..0x9FFF && head.codePointAt(0) !in 0xFF00..0xFFEF) RoomArt.emojiArt(c, head) else null }
+    if (art == null) { Text(text, fontFamily = font, fontSize = fontSize.sp, color = color); return }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.foundation.Image(art, null, Modifier.size((fontSize * 1.45f).dp))
+        Text(text.substring(sp), fontFamily = font, fontSize = fontSize.sp, color = color)
+    }
 }
 
 /** 方眼紙のグラデーション背景（カフェ の とき は 水彩紙 ＋ 時間帯 の 色） */
