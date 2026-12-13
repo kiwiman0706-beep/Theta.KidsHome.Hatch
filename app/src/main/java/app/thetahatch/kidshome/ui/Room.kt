@@ -121,9 +121,9 @@ private val GUIDE = R(700f, 500f, 200f, 470f)
 private val VASE = R(990f, 150f, 120f, 180f)
 // 🌳 カフェ の へや（絵 の 素材）の とき の 大きさ
 private val RADIO_C = R(370f, 655f, 150f, 135f)
-private val BUNNY = R(700f, 520f, 210f, 440f)
-// ほか の 4 にん の しまい（すこし 小さく、へや の あちこち に）
-private val SISTERS = listOf(R(110f, 690f, 160f, 290f), R(300f, 755f, 135f, 245f), R(545f, 785f, 120f, 215f), R(1010f, 765f, 130f, 235f))
+// 🐰 5 にん しまい：みんな 同じ 大きさ で 手前 に ならぶ（えらんだ 子 は まんなか）
+private val BUNNY = R(690f, 610f, 195f, 370f)
+private val SISTERS = listOf(R(25f, 610f, 195f, 370f), R(190f, 610f, 195f, 370f), R(495f, 610f, 195f, 370f), R(975f, 610f, 195f, 370f))
 
 private enum class Slide { CLOCK, CALENDAR, TIMETABLE }
 
@@ -444,15 +444,18 @@ private fun Board(theme: KidTheme, now: Long, profile: Profile, u: Dp, onOpen: (
         index = (index + 1) % slides.size
     }
     val slide = slides[index.coerceIn(0, slides.lastIndex)]
+    val boardArt = if (theme.cafe) roomArt("board.webp") else null
     Box(Modifier.offset(u * BOARD.x, u * BOARD.y).size(u * BOARD.w, u * BOARD.h)) {
-        Canvas(Modifier.fillMaxSize()) {
+        if (boardArt != null) androidx.compose.foundation.Image(boardArt, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
+        else Canvas(Modifier.fillMaxSize()) {
             val k = size.width / BOARD.w
             withTransform({ scale(k, k, pivot = Offset.Zero) }) { corkBoard(theme) }
         }
-        // かみ（スライド）
+        // かみ（スライド）。カフェ の とき は 額 の 白い ところ に そのまま
         Box(
-            Modifier.padding(start = u * 70f, end = u * 70f, top = u * 34f, bottom = u * 60f).fillMaxSize()
-                .clip(RoundedCornerShape(u * 10f)).background(Color.White).border(3.dp, theme.outline, RoundedCornerShape(u * 10f))
+            (if (boardArt != null) Modifier.padding(start = u * 96f, end = u * 88f, top = u * 72f, bottom = u * 66f).fillMaxSize()
+            else Modifier.padding(start = u * 70f, end = u * 70f, top = u * 34f, bottom = u * 60f).fillMaxSize()
+                .clip(RoundedCornerShape(u * 10f)).background(Color.White).border(3.dp, theme.outline, RoundedCornerShape(u * 10f)))
                 .pointerInput(slides.size) {
                     var dx = 0f
                     detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = {
@@ -589,6 +592,40 @@ private fun TimetableSlide(theme: KidTheme, profile: Profile, now: Long, u: Dp) 
 @Composable
 private fun Bookshelf(theme: KidTheme, shelves: List<Shelf>, u: Dp, onShelf: (Shelf) -> Unit) {
     val o = theme.outline
+    val shelfArt = if (theme.cafe && shelves.size == 3) roomArt("shelf.webp") else null
+    if (shelfArt != null) {
+        // ☕ 3 だん の 白い 本棚（絵）。だん の 位置 は 絵 に あわせる（たて の わりあい）
+        val rows = listOf(0.165f to 0.372f, 0.415f to 0.618f, 0.665f to 0.842f)
+        Box(Modifier.offset(u * SHELF.x, u * SHELF.y).size(u * SHELF.w, u * SHELF.h)) {
+            androidx.compose.foundation.Image(shelfArt, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
+            shelves.forEachIndexed { i, s ->
+                val (t, b) = rows[i]
+                val interaction = remember { MutableInteractionSource() }
+                val pressed by interaction.collectIsPressedAsState()
+                Box(
+                    Modifier.offset(u * (SHELF.w * 0.16f), u * (SHELF.h * t)).size(u * (SHELF.w * 0.69f), u * (SHELF.h * (b - t)))
+                        .scale(if (pressed) 0.95f else 1f).clickable(interactionSource = interaction, indication = null) { onShelf(s) },
+                ) {
+                    Row(Modifier.align(Alignment.BottomStart).padding(start = u * 4f), verticalAlignment = Alignment.Bottom) {
+                        val books = s.tiles.map { it.emoji }.ifEmpty { listOf(s.emoji) }
+                        books.take(5).forEachIndexed { j, e ->
+                            Box(
+                                Modifier.padding(end = u * 3f).size(u * 50f, u * (92f + (j % 3) * 12f)).clip(RoundedCornerShape(u * 6f))
+                                    .background(BookColors[(i * 3 + j) % BookColors.size]).border(2.dp, o.copy(alpha = 0.7f), RoundedCornerShape(u * 6f)),
+                                contentAlignment = Alignment.Center,
+                            ) { Text(e, fontSize = (u.value * 28).sp) }
+                        }
+                    }
+                    Text(
+                        "${s.emoji} ${s.title}", fontFamily = DotFont, fontSize = (u.value * 22).sp, color = o, maxLines = 1, softWrap = false,
+                        modifier = Modifier.align(Alignment.TopEnd).padding(u * 4f).clip(RoundedCornerShape(u * 10f)).background(Color.White.copy(alpha = 0.92f))
+                            .border(2.dp, o.copy(alpha = 0.6f), RoundedCornerShape(u * 10f)).padding(horizontal = u * 10f),
+                    )
+                }
+            }
+        }
+        return
+    }
     Box(Modifier.offset(u * SHELF.x, u * SHELF.y).size(u * SHELF.w, u * SHELF.h)) {
         Canvas(Modifier.fillMaxSize()) {
             val k = size.width / SHELF.w
