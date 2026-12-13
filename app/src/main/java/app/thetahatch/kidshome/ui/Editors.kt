@@ -288,3 +288,26 @@ fun ThemePicker(selectedId: String, onSelect: (String) -> Unit) {
         }
     }
 }
+
+/** 🐰 へや に いる うさぎ の しまい を えらぶ（カフェ の テーマ の とき） */
+@Composable
+fun BunnyPicker(profileId: String, theme: KidTheme) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val cur = remember(RoomArt.version.intValue, profileId, theme.id) { RoomArt.bunny(context, profileId, theme) }
+    Text("へや に いる うさぎ", fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        RoomArt.BUNNIES.forEach { (id, name) ->
+            val img = remember(id) { RoomArt.get(context, "bunny_$id.webp") }
+            Column(
+                Modifier.clip(RoundedCornerShape(16.dp)).background(if (id == cur) theme.titleBars[0] else Color.White)
+                    .border(if (id == cur) 3.dp else 1.dp, if (id == cur) theme.accent else Color(0x22000000), RoundedCornerShape(16.dp))
+                    .clickable { RoomArt.setBunny(context, profileId, id) }.padding(6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (img != null) androidx.compose.foundation.Image(img, null, Modifier.size(56.dp, 80.dp))
+                Text(name, fontSize = 12.sp)
+            }
+        }
+    }
+}
+

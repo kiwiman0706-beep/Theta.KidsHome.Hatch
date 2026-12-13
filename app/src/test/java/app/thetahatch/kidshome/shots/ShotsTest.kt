@@ -41,6 +41,12 @@ class ShotsTest {
             .forEach { (n, t) -> rule.runOnUiThread { app.thetahatch.kidshome.data.Ambience.now = t }; shot("00_home_$n") }
         rule.runOnUiThread { app.thetahatch.kidshome.data.Ambience.now = at(2026, 12, 13, 13) }
         shot("01_home")
+        // いもうと（ピンク）の へや
+        runCatching {
+            rule.runOnUiThread { app.thetahatch.kidshome.data.Store.update { c -> c.copy(currentProfileId = c.profiles.getOrNull(1)?.id ?: c.currentProfileId) } }
+            shot("01_home_pink")
+            rule.runOnUiThread { app.thetahatch.kidshome.data.Store.update { c -> c.copy(currentProfileId = c.profiles.first().id) } }
+        }
         val list = listOf(
             "DRAWING", "MOJI", "KUKU", "TASU", "SOROBAN", "HISSAN", "JAPAN", "DRIVE", "TYPING", "CODING",
             "SUGOROKU", "REGISTER", "TOUCH", "DICT", "PUZZLE", "WORDPRO", "PARENT",

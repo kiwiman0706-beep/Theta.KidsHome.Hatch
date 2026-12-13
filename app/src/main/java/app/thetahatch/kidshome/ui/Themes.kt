@@ -60,26 +60,26 @@ private val commonLines = listOf("なにして あそぶ？", "きょうも げ�
 private val cafeLines = listOf("いらっしゃいませ！", "なに して あそぶ？", "きょう の おすすめ は なにかな", "いっしょに あそぼ！", "だいすき！")
 
 val KidThemes = listOf(
-    // 🌳 こもれび の ツリーハウス・カフェ（水彩 の 絵本 タッチ。デザイン：docs/design/gemini-review-2.md）
+    // 🌳 ツリーハウス・カフェ（水彩 の 絵本 タッチ、うさぎ の しまい。デザイン：docs/design）。おねえちゃん は 水色、いもうと は ピンク
     KidTheme(
-        id = "cafe_ichigo", name = "カフェ（いちご）", mascot = "🐿️",
-        bgTop = Color(0xFFF6ECDD), bgBottom = Color(0xFFFDFBF7), grid = Color(0x00000000),
-        outline = Color(0xFF8C6A50), text = Color(0xFF5C4633), accent = Color(0xFFE8838E),
-        titleBars = listOf(Color(0xFFF7CFD3), Color(0xFFCFE6E1), Color(0xFFF6E3B4), Color(0xFFE2D6EE), Color(0xFFF8D9C4)),
-        bubbles = listOf(Color(0xFFFBE4E6), Color(0xFFE3F1EE), Color(0xFFFBF0D3), Color(0xFFEEE7F5)),
-        decorations = listOf("🍓", "🍪", "🌿", "☕", "🌸"),
-        lines = cafeLines + listOf("いちご の ケーキ やけたよ"),
-        cafe = true, paper = Color(0xFFFFFDF8),
+        id = "cafe_sora", name = "カフェ（みずいろ）", mascot = "🐰",
+        bgTop = Color(0xFFDDEFFB), bgBottom = Color(0xFFF7FBFF), grid = Color(0x00000000),
+        outline = Color(0xFF7D6A78), text = Color(0xFF56485A), accent = Color(0xFF6FA9DA),
+        titleBars = listOf(Color(0xFFBFE1F6), Color(0xFFF9D3DE), Color(0xFFE2D8F4), Color(0xFFFBEFC4), Color(0xFFCDEDE3)),
+        bubbles = listOf(Color(0xFFE3F2FC), Color(0xFFFCE6EC), Color(0xFFEFE9F9), Color(0xFFFDF6DD)),
+        decorations = listOf("⭐", "🎀", "☁️", "🫧", "🍪"),
+        lines = cafeLines + listOf("みずいろ って きれいだね"),
+        cafe = true, paper = Color(0xFFFFFEFE),
     ),
     KidTheme(
-        id = "cafe_mint", name = "カフェ（ミント）", mascot = "🦔",
-        bgTop = Color(0xFFEAF1E6), bgBottom = Color(0xFFFBFCF7), grid = Color(0x00000000),
-        outline = Color(0xFF7A6650), text = Color(0xFF4F4333), accent = Color(0xFF6FB3A6),
-        titleBars = listOf(Color(0xFFCFE6E1), Color(0xFFF7CFD3), Color(0xFFE2D6EE), Color(0xFFF6E3B4), Color(0xFFD9E8C4)),
-        bubbles = listOf(Color(0xFFE3F1EE), Color(0xFFFBE4E6), Color(0xFFEEE7F5), Color(0xFFFBF0D3)),
-        decorations = listOf("🌿", "🍵", "🍪", "🌼", "📚"),
-        lines = cafeLines + listOf("ミント の ゼリー どうぞ"),
-        cafe = true, paper = Color(0xFFFFFEF9),
+        id = "cafe_pink", name = "カフェ（ピンク）", mascot = "🐰",
+        bgTop = Color(0xFFFCE3EC), bgBottom = Color(0xFFFFF8FA), grid = Color(0x00000000),
+        outline = Color(0xFF8A6A76), text = Color(0xFF5E4651), accent = Color(0xFFE8839F),
+        titleBars = listOf(Color(0xFFF9CFDC), Color(0xFFD5E9F7), Color(0xFFE8DAF4), Color(0xFFFBEFC4), Color(0xFFD7F0E4)),
+        bubbles = listOf(Color(0xFFFCE6EE), Color(0xFFE6F2FB), Color(0xFFF2EAFA), Color(0xFFFDF6DD)),
+        decorations = listOf("🍓", "🎀", "🌸", "💗", "🍰"),
+        lines = cafeLines + listOf("ピンク の リボン かわいいでしょ"),
+        cafe = true, paper = Color(0xFFFFFDFE),
     ),
     KidTheme(
         id = "usagi", name = "うさぎ", mascot = "🐰",

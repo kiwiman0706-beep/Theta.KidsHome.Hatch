@@ -117,6 +117,9 @@ private val TOYBOX = R(860f, 640f, 270f, 330f)
 private val MASCOT = R(705f, 720f, 190f, 230f)
 private val GUIDE = R(700f, 500f, 200f, 470f)
 private val VASE = R(990f, 150f, 120f, 180f)
+// 🌳 カフェ の へや（絵 の 素材）の とき の 大きさ
+private val RADIO_C = R(370f, 655f, 150f, 135f)
+private val BUNNY = R(700f, 520f, 210f, 440f)
 
 private enum class Slide { CLOCK, CALENDAR, TIMETABLE }
 
@@ -166,12 +169,18 @@ fun RoomView(
         val ox = (maxWidth - u * RW) / 2
         val oy = (maxHeight - u * RH) / 2
         Box(Modifier.size(u * RW, u * RH).clip(RoundedCornerShape(u * 28f)).border(3.dp, theme.outline, RoundedCornerShape(u * 28f))) {
-            Canvas(Modifier.fillMaxSize()) { roomBack(theme) }
+            val cafe = theme.cafe
+            val bgArt = if (cafe) roomArt(RoomArt.background(theme)) else null
+            if (bgArt != null) androidx.compose.foundation.Image(bgArt, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
+            else Canvas(Modifier.fillMaxSize()) { roomBack(theme) }
 
             // けいじばん（スライド）
             Board(theme, now, profile, u, onBoard)
             // まど
-            Thing(WINDOW, u, 350f, 320f, onClick = { onBoard("clock") }) { window(theme, hour) }
+            val frameArt = if (cafe) roomArt("window.webp") else null
+            val glassArt = if (cafe) roomArt("window_glass.png") else null
+            if (frameArt != null) ArtThing(WINDOW, u, onClick = { onBoard("clock") }) { cafeWindow(frameArt, glassArt, hour, (Weather.forecast?.code ?: 0) >= 51) }
+            else Thing(WINDOW, u, 350f, 320f, onClick = { onBoard("clock") }) { window(theme, hour) }
             Weather.forecast?.let { f -> Tag("${Weather.emoji(f.code, f.isDay)} ${f.temp.toInt()}℃", WINDOW.x + WINDOW.w / 2, WINDOW.y + WINDOW.h - 80f, u, theme, Color.White) }
             // なふだ（子どもの きりかえ）と でんきの スイッチ（おうちのひと）
             NamePlate(theme, profile, u)
@@ -180,27 +189,34 @@ fun RoomView(
                 if (s.open != null && s.tiles.isEmpty()) s.open.invoke() else { popup = "shelf"; popupKey = s.key }
             }
             // テレビ・ラジオ
-            if (hasTv) Thing(TV, u, 240f, 195f, onClick = onTv) { tv(theme) }
+            val tvArt = if (cafe) roomArt("tv.webp") else null
+            if (hasTv) { if (tvArt != null) ArtThing(TV, u, onClick = onTv) { drawFit(tvArt) } else Thing(TV, u, 240f, 195f, onClick = onTv) { tv(theme) } }
             if (hasTv) Overlay(TV, u) {
-                Text(if (locked) "🔒" else tvEmoji, fontSize = (u.value * 90).sp, modifier = Modifier.align(Alignment.Center).offset(y = -u * 10f))
+                Text(if (locked) "🔒" else tvEmoji, fontSize = (u.value * (if (tvArt != null) 60 else 90)).sp, modifier = Modifier.align(if (tvArt != null) Alignment.TopCenter else Alignment.Center).offset(y = if (tvArt != null) u * 40f else -u * 10f))
             }
             if (locked && lockText != null && hasTv) Tag(lockText, TV.x + TV.w / 2, TV.y + TV.h - 12f, u, theme, theme.titleBars[0])
-            Thing(RADIO, u, 135f, 85f, onClick = onRadio) { radio(theme) }
+            val radioArt = if (cafe) roomArt("radio.webp") else null
+            if (radioArt != null) ArtThing(RADIO_C, u, onClick = onRadio) { drawFit(radioArt) } else Thing(RADIO, u, 135f, 85f, onClick = onRadio) { radio(theme) }
             // でんわ
             // イーゼル：いままで かいた 絵 を ときどき かえて かざる
             onEasel?.let { open -> Easel(theme, u, open) }
             // ピアノ（がっき）：かべぎわ に。でんわ は ピアノ の うえ
-            onPiano?.let { Thing(PIANO, u, 250f, 400f, onClick = it) { piano(theme) } }
+            val pianoArt = if (cafe) roomArt("piano.webp") else null
+            onPiano?.let { if (pianoArt != null) ArtThing(PIANO, u, onClick = it) { drawFit(pianoArt) } else Thing(PIANO, u, 250f, 400f, onClick = it) { piano(theme) } }
             if (calls.isNotEmpty()) Thing(PHONE, u, 72f, 62f, onClick = onCall) { phone(theme) }
             // おもちゃばこ
             if (toys.isNotEmpty()) {
-                Thing(TOYBOX, u, 270f, 330f, onClick = { popup = "toys"; popupKey = toys.first().key }) { toyChest(theme) }
-                Overlay(TOYBOX, u) {
+                val toyArt = if (cafe) roomArt("toybox.webp") else null
+                if (toyArt != null) ArtThing(TOYBOX, u, onClick = { popup = "toys"; popupKey = toys.first().key }) { drawFit(toyArt) }
+                else Thing(TOYBOX, u, 270f, 330f, onClick = { popup = "toys"; popupKey = toys.first().key }) { toyChest(theme) }
+                if (toyArt == null) Overlay(TOYBOX, u) {
                     Text("🧸🪀⚽", fontSize = (u.value * 54).sp, modifier = Modifier.align(Alignment.TopCenter).offset(y = u * 92f))
                 }
             }
             val dollGuide = remember(app.thetahatch.kidshome.data.DollPack.version, app.thetahatch.kidshome.data.DollPack.pack, profile.id) { app.thetahatch.kidshome.data.DollPack.guideOn(context, profile.id) }
-            if (dollGuide || (GuidePack.installed && GuidePack.sprites != null)) {
+            val bunnyArt = if (cafe) remember(RoomArt.version.intValue, profile.id, theme.id) { RoomArt.get(context, "bunny_" + RoomArt.bunny(context, profile.id, theme) + ".webp") } else null
+            if (bunnyArt != null) BunnyMascot(theme, mascotLine, u, playful, bunnyArt, onMascot)
+            else if (dollGuide || (GuidePack.installed && GuidePack.sprites != null)) {
                 // ガイド役（パラパラ漫画）
                 var center by remember { mutableStateOf(Offset.Zero) }
                 Box(Modifier.offset(u * GUIDE.x, u * GUIDE.y).size(u * GUIDE.w, u * GUIDE.h).onGloballyPositioned { center = it.boundsInRoot().center }) {
@@ -268,6 +284,38 @@ private fun Thing(r: R, u: Dp, artW: Float, artH: Float, onClick: () -> Unit, dr
     }
 }
 
+/** 絵 の 素材 の 家具（おす と すこし しずむ） */
+@Composable
+private fun ArtThing(r: R, u: Dp, onClick: () -> Unit, draw: DrawScope.() -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val focused by interaction.collectIsFocusedAsState()
+    val k by animateFloatAsState(if (pressed) 0.94f else if (focused) 1.05f else 1f, label = "press")
+    Box(
+        Modifier.offset(u * r.x, u * r.y).size(u * r.w, u * r.h).scale(k)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            draw()
+            if (focused) drawRoundRect(Color(0xFFFFB300), style = Stroke(6.dp.toPx()), cornerRadius = CornerRadius(12.dp.toPx()))
+        }
+    }
+}
+
+/** 🐰 うさぎ の しまい：ゆらゆら して、さわる と おしゃべり */
+@Composable
+private fun BunnyMascot(theme: KidTheme, line: String, u: Dp, playful: Boolean, art: androidx.compose.ui.graphics.ImageBitmap, onTap: (Offset) -> Unit) {
+    val idle = rememberInfiniteTransition(label = "bunny")
+    val bob by idle.animateFloat(0f, -8f, infiniteRepeatable(tween(1100), RepeatMode.Reverse), label = "bob")
+    var center by remember { mutableStateOf(Offset.Zero) }
+    Box(
+        Modifier.offset(u * BUNNY.x, u * (BUNNY.y + (if (playful) bob else 0f))).size(u * BUNNY.w, u * BUNNY.h)
+            .onGloballyPositioned { center = it.boundsInRoot().center }
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onTap(center) },
+    ) { Canvas(Modifier.fillMaxSize()) { drawFit(art) } }
+    Bubble(theme, line, BUNNY.x + BUNNY.w / 2, BUNNY.y + 20f, u)
+}
+
 @Composable
 private fun Overlay(r: R, u: Dp, content: @Composable BoxScope.() -> Unit) {
     Box(Modifier.offset(u * r.x, u * r.y).size(u * r.w, u * r.h), content = content)
@@ -292,7 +340,7 @@ private fun NamePlate(theme: KidTheme, profile: Profile, u: Dp) {
             withTransform({ scale(k, k, pivot = Offset.Zero) }) {
                 drawLine(theme.outline, Offset(60f, 0f), Offset(160f, -40f), 4f)
                 drawLine(theme.outline, Offset(260f, 0f), Offset(160f, -40f), 4f)
-                box(Color(0xFFF2D3A6), 0f, 0f, PLATE.w, PLATE.h, theme.outline, 20f)
+                box(Wood, 0f, 0f, PLATE.w, PLATE.h, theme.outline, 20f)
             }
         }
         Row(Modifier.fillMaxSize().padding(horizontal = u * 14f), verticalAlignment = Alignment.CenterVertically) {
@@ -528,7 +576,9 @@ private fun Bookshelf(theme: KidTheme, shelves: List<Shelf>, u: Dp, onShelf: (Sh
     }
 }
 
-private val BookColors = listOf(Color(0xFFFF8FB1), Color(0xFF6FB7FF), Color(0xFFFFD84D), Color(0xFF8BD17C), Color(0xFFB79CFF), Color(0xFFFFB067))
+private val BookColors: List<Color> get() = if (UiStyle.cafe)
+    listOf(Color(0xFFF7B9CB), Color(0xFFA9D3F2), Color(0xFFF8E3A0), Color(0xFFBFE3C3), Color(0xFFD5C5F0), Color(0xFFF9CBA7))
+    else listOf(Color(0xFFFF8FB1), Color(0xFF6FB7FF), Color(0xFFFFD84D), Color(0xFF8BD17C), Color(0xFFB79CFF), Color(0xFFFFB067))
 
 @Composable
 private fun ShelfPicker(theme: KidTheme, shelves: List<Shelf>, key: String?, u: Dp, onPick: (Shelf) -> Unit, tileView: @Composable (Tile, Int) -> Unit) {
@@ -653,6 +703,24 @@ private fun DrawScope.roomArt(t: KidTheme) {
 }
 
 private fun DrawScope.corkBoard(t: KidTheme) {
+    if (t.cafe) {
+        // ☕ カフェ：パステル の 布 の パネル に、ステッチ と リボン
+        val c = lerp(t.titleBars[0], Color.White, 0.35f)
+        drawRoundRect(t.outline.copy(alpha = 0.18f), Offset(6f, 10f), Size(BOARD.w, BOARD.h), CornerRadius(34f))
+        drawRoundRect(c, Offset.Zero, Size(BOARD.w, BOARD.h), CornerRadius(34f))
+        drawRoundRect(t.outline.copy(alpha = 0.8f), Offset.Zero, Size(BOARD.w, BOARD.h), CornerRadius(34f), style = Stroke(4f))
+        drawRoundRect(Color.White.copy(alpha = 0.9f), Offset(14f, 14f), Size(BOARD.w - 28f, BOARD.h - 28f), CornerRadius(24f),
+            style = Stroke(3f, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(14f, 10f))))
+        // 水玉
+        for (i in 0 until 60) drawCircle(Color.White.copy(alpha = 0.55f), 5f, Offset(30f + (i * 97f) % (BOARD.w - 60f), 30f + (i * 61f) % (BOARD.h - 60f)))
+        // リボン（上 の まんなか）
+        val rb = lerp(t.titleBars[1], t.outline, 0.15f)
+        val cx = BOARD.w / 2; val cy = 10f
+        drawPath(Path().apply { moveTo(cx, cy); lineTo(cx - 60f, cy - 28f); lineTo(cx - 60f, cy + 28f); close() }, rb)
+        drawPath(Path().apply { moveTo(cx, cy); lineTo(cx + 60f, cy - 28f); lineTo(cx + 60f, cy + 28f); close() }, rb)
+        drawCircle(lerp(rb, t.outline, 0.2f), 13f, Offset(cx, cy))
+        return
+    }
     box(WoodDark, 0f, 0f, BOARD.w, BOARD.h, t.outline, 16f)
     drawRoundRect(Color(0xFFE6BC86), Offset(16f, 16f), Size(BOARD.w - 32f, BOARD.h - 32f), CornerRadius(8f))
     for (i in 0 until 140) drawCircle(Color(0xFFCF9F66), 3f, Offset(24f + (i * 53f) % (BOARD.w - 48f), 24f + (i * 31f) % (BOARD.h - 48f)))
@@ -671,8 +739,9 @@ private fun DrawScope.toyChest(t: KidTheme) {
 }
 
 
-private val Wood = Color(0xFFF2D3A6)
-private val WoodDark = Color(0xFFD9A46B)
+// カフェ の とき は 白っぽい パステル の 木（水彩 の へや に あわせる）
+private val Wood: Color get() = if (UiStyle.cafe) Color(0xFFFAF1E8) else Color(0xFFF2D3A6)
+private val WoodDark: Color get() = if (UiStyle.cafe) Color(0xFFE8D5C4) else Color(0xFFD9A46B)
 
 private fun DrawScope.box(c: Color, x: Float, y: Float, w: Float, h: Float, line: Color, r: Float = 14f, sw: Float = 5f) {
     drawRoundRect(c, Offset(x, y), Size(w, h), CornerRadius(r))

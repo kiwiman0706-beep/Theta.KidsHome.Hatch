@@ -532,6 +532,7 @@ private fun ProfileEditor(profile: Profile, canDelete: Boolean, onDelete: () -> 
     Spacer(Modifier.height(12.dp))
     Text("テーマ（キャラクター）", fontSize = 13.sp, color = Color.Gray)
     ThemePicker(profile.themeId) { id -> Store.updateProfile(profile.id) { it.copy(themeId = id) } }
+    if (themeById(profile.themeId).cafe) BunnyPicker(profile.id, themeById(profile.themeId))
 
     GradeEditor(profile)
 
