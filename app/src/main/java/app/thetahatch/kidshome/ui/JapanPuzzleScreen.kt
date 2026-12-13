@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -247,6 +248,8 @@ private fun Board(
             return minOf(s0 * 2.5f, slot.width * 0.8f / (sh.maxX - sh.minX), slot.height * 0.7f / (sh.maxY - sh.minY))
         }
 
+        // 🌊 カフェ の とき は 水彩 の 海（帆船・かもめ・コンパス）
+        val seaArt = if (theme.cafe) roomArt("sea.webp") else null
         Canvas(
             Modifier.fillMaxSize().pointerInput(mode, tray, placed, tappable, s0, mapW) {
                 awaitEachGesture {
@@ -304,7 +307,13 @@ private fun Board(
             }
         ) {
             // うみ
-            drawRoundRect(Color(0xFFDDF0FA), Offset.Zero, Size(mapW - 8f, h), CornerRadius(24f))
+            if (seaArt != null) {
+                val clip = androidx.compose.ui.graphics.Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, mapW - 8f, h, CornerRadius(24f))) }
+                clipPath(clip) {
+                    drawImage(seaArt, srcOffset = androidx.compose.ui.unit.IntOffset.Zero, srcSize = androidx.compose.ui.unit.IntSize(seaArt.width, seaArt.height),
+                        dstOffset = androidx.compose.ui.unit.IntOffset.Zero, dstSize = androidx.compose.ui.unit.IntSize((mapW - 8f).toInt(), h.toInt()))
+                }
+            } else drawRoundRect(Color(0xFFDDF0FA), Offset.Zero, Size(mapW - 8f, h), CornerRadius(24f))
             if (okinawaIn || mode < 0) {
                 val tl = view.toScreen(map.inset[0] + shift.x, map.inset[1] + shift.y)
                 drawRect(Color(0xFF8AA8B8), tl, Size(map.inset[2] * s, map.inset[3] * s), style = Stroke(2f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))))

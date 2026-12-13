@@ -65,6 +65,8 @@ import kotlin.random.Random
 private data class Player(val name: String, val piece: String, val cpu: Boolean)
 
 private val PIECE_EMOJI = listOf("🐰", "🐻", "🐱", "🐶", "🐼", "🦄", "🐸", "🚗")
+/** 🐰 うさぎ の しまい の コマ（"bunny:milk" など） */
+private val PIECE_BUNNIES = RoomArt.BUNNIES.map { "bunny:" + it.first }
 private val PLAYER_COLORS = listOf(Color(0xFFFF8FB1), Color(0xFF7FC8FF), Color(0xFFFFD25A), Color(0xFF8EE08A))
 private val KIND_COLORS = mapOf(
     Kind.NORMAL to Color(0xFFFFFFFF), Kind.QUIZ to Color(0xFFFFF0B3), Kind.GO to Color(0xFFCFF5C8),
@@ -89,11 +91,14 @@ fun SugorokuScreen(onBack: () -> Unit) {
 @Composable
 private fun Setup(theme: KidTheme, level: Int, setLevel: (Int) -> Unit, onBack: () -> Unit, onStart: (List<Player>) -> Unit) {
     val me = Store.config.currentProfile.name
+    val context = androidx.compose.ui.platform.LocalContext.current
     val mine = remember(StampLibrary.version) { StampLibrary.mine() }
     val list = remember {
+        // カフェ の とき は じぶん の へや の うさぎ と、もう ひとり の しまい
+        val myBunny = if (theme.cafe) "bunny:" + RoomArt.bunny(context, Store.config.currentProfile.id, theme) else null
         mutableStateListOf(
-            Player(me, mine.firstOrNull()?.let { "img:${it.id}" } ?: PIECE_EMOJI[0], false),
-            Player("コンピューター", PIECE_EMOJI[1], true),
+            Player(me, myBunny ?: mine.firstOrNull()?.let { "img:${it.id}" } ?: PIECE_EMOJI[0], false),
+            Player("コンピューター", if (myBunny != null) PIECE_BUNNIES.first { it != myBunny } else PIECE_EMOJI[1], true),
         )
     }
     var editing by remember { mutableIntStateOf(0) }
@@ -127,7 +132,7 @@ private fun Setup(theme: KidTheme, level: Int, setLevel: (Int) -> Unit, onBack: 
         }
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp)) {
             val e = editing.coerceAtMost(list.size - 1)
-            PIECE_EMOJI.forEach { em -> Box(Modifier.padding(4.dp).clickable { list[e] = list[e].copy(piece = em) }) { Piece(em, 60.dp) } }
+            (PIECE_BUNNIES + PIECE_EMOJI).forEach { em -> Box(Modifier.padding(4.dp).clickable { list[e] = list[e].copy(piece = em) }) { Piece(em, 60.dp) } }
         }
         DotText("❓ マス の もんだい", theme, 16, modifier = Modifier.padding(top = 6.dp))
         Row {
@@ -141,6 +146,10 @@ private fun Setup(theme: KidTheme, level: Int, setLevel: (Int) -> Unit, onBack: 
 
 @Composable
 private fun Piece(piece: String, size: Dp) {
+    if (piece.startsWith("bunny:")) {
+        val img = roomArt("bunny_" + piece.removePrefix("bunny:") + ".webp")
+        if (img != null) { Image(img, null, Modifier.size(size)); return }
+    }
     if (piece.startsWith("img:")) {
         val img = remember(piece) { StampLibrary.bitmap(piece.removePrefix("img:"))?.asImageBitmap() }
         if (img != null) { Image(img, null, Modifier.size(size)); return }
@@ -235,23 +244,32 @@ private fun Game(theme: KidTheme, players: List<Player>, level: Int, onQuit: () 
 
     Row(Modifier.fillMaxSize()) {
         // ばん
-        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(Color(0xFFBFE8D2)).border(3.dp, theme.outline, RoundedCornerShape(18.dp)).padding(8.dp)) {
+        // 🌷 カフェ の とき は 水彩 の お花畑
+        val meadow = if (theme.cafe) roomArt("sugoroku_bg.webp") else null
+        Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(Color(0xFFBFE8D2)).border(if (theme.cafe) 2.dp else 3.dp, theme.outline, RoundedCornerShape(18.dp))) {
+        if (meadow != null) Image(meadow, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+        BoxWithConstraints(Modifier.fillMaxSize().padding(8.dp)) {
             val cw = maxWidth / Sugoroku.COLS; val ch = maxHeight / Sugoroku.ROWS
-            // みち
+            // みち（カフェ：あわい 小道）
             Canvas(Modifier.fillMaxSize()) {
                 val w = size.width / Sugoroku.COLS; val h = size.height / Sugoroku.ROWS
                 for (i in 0 until Sugoroku.SIZE - 1) {
                     val (c1, r1) = Sugoroku.cell(i); val (c2, r2) = Sugoroku.cell(i + 1)
-                    drawLine(Color(0xFF8A6B4A), Offset((c1 + .5f) * w, (r1 + .5f) * h), Offset((c2 + .5f) * w, (r2 + .5f) * h), 14f, StrokeCap.Round)
+                    val a = Offset((c1 + .5f) * w, (r1 + .5f) * h); val b = Offset((c2 + .5f) * w, (r2 + .5f) * h)
+                    if (meadow != null) { drawLine(Color(0xFFD9BE96), a, b, 30f, StrokeCap.Round); drawLine(Color(0xFFF7EBD6), a, b, 22f, StrokeCap.Round) }
+                    else drawLine(Color(0xFF8A6B4A), a, b, 14f, StrokeCap.Round)
                 }
             }
             board.forEachIndexed { i, k ->
                 val (c, r) = Sugoroku.cell(i)
-                Box(Modifier.offset(cw * c, ch * r).size(cw, ch).padding(5.dp), contentAlignment = Alignment.Center) {
+                // カフェ：お花畑 が 見える よう に、小さめ の まるい カード で すこし すける
+                val cafeCell = meadow != null
+                val cellShape = RoundedCornerShape(if (cafeCell) 30.dp else 12.dp)
+                Box(Modifier.offset(cw * c, ch * r).size(cw, ch).padding(if (cafeCell) 14.dp else 5.dp), contentAlignment = Alignment.Center) {
                     Column(
-                        Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp))
-                            .background(if (i == 0) Color(0xFFB3E5FF) else if (i == Sugoroku.SIZE - 1) Color(0xFFFFC2D6) else KIND_COLORS.getValue(k))
-                            .border(2.dp, theme.outline.copy(alpha = 0.6f), RoundedCornerShape(12.dp)),
+                        Modifier.fillMaxSize().clip(cellShape)
+                            .background((if (i == 0) Color(0xFFB3E5FF) else if (i == Sugoroku.SIZE - 1) Color(0xFFFFC2D6) else KIND_COLORS.getValue(k)).copy(alpha = if (cafeCell) 0.86f else 1f))
+                            .border(2.dp, theme.outline.copy(alpha = if (cafeCell) 0.45f else 0.6f), cellShape),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                     ) {
                         when (i) {
@@ -271,10 +289,17 @@ private fun Game(theme: KidTheme, players: List<Player>, level: Int, onQuit: () 
                 val dx = if (p % 2 == 0) (-10).dp else 10.dp; val dy = if (p < 2) (-8).dp else 8.dp
                 val x by animateDpAsState(cw * c + cw / 2 - 26.dp + dx, tween(220), label = "x")
                 val y by animateDpAsState(ch * r + ch / 2 - 26.dp + dy, tween(220), label = "y")
-                Box(Modifier.offset(x, y).size(52.dp).clip(CircleShape).background(PLAYER_COLORS[p].copy(alpha = 0.55f)).border(if (turn == p) 3.dp else 0.dp, theme.outline, CircleShape), contentAlignment = Alignment.Center) {
+                if (pl.piece.startsWith("bunny:")) {
+                    // うさぎ の コマ：まる の 上 に 立つ
+                    Box(Modifier.offset(x, y - 14.dp).size(52.dp, 66.dp)) {
+                        Box(Modifier.align(Alignment.BottomCenter).size(44.dp, 14.dp).clip(CircleShape).background(PLAYER_COLORS[p].copy(alpha = 0.75f)).border(if (turn == p) 2.dp else 0.dp, theme.outline, CircleShape))
+                        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp)) { Piece(pl.piece, 60.dp) }
+                    }
+                } else Box(Modifier.offset(x, y).size(52.dp).clip(CircleShape).background(PLAYER_COLORS[p].copy(alpha = 0.55f)).border(if (turn == p) 3.dp else 0.dp, theme.outline, CircleShape), contentAlignment = Alignment.Center) {
                     Piece(pl.piece, 46.dp)
                 }
             }
+        }
         }
         // よこ
         Column(Modifier.width(250.dp).fillMaxHeight().padding(start = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {

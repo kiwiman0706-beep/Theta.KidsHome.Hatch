@@ -58,5 +58,12 @@ class ShotsTest {
                 shot("%02d_%s".format(i + 2, n.lowercase()))
             }.onFailure { System.err.println("shot $n: $it") }
         }
+        // すごろく の ゲーム 中
+        runCatching {
+            rule.runOnUiThread { ShotNav.go?.invoke("SUGOROKU") }
+            rule.mainClock.advanceTimeBy(1500)
+            rule.onNodeWithText("▶ はじめる").performClick()
+            shot("30_sugoroku_game")
+        }.onFailure { System.err.println("shot sugoroku game: $it") }
     }
 }
