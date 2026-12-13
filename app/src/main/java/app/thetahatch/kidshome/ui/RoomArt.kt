@@ -43,10 +43,17 @@ object RoomArt {
     val version = androidx.compose.runtime.mutableIntStateOf(0)
 
     /** へや の 絵：key は 行事（newyear・christmas など）か 季節（spring・summerday・autumn・winter）。なければ かざり なし */
-    fun background(theme: KidTheme, key: String? = null): String {
+    fun background(theme: KidTheme, key: String? = null, night: Boolean = false): String {
         val c = if (theme.id == "cafe_pink") "pink" else "sora"
-        return if (key != null) "room_${c}_$key.webp" else "room_$c.webp"
+        val n = if (night) "_night" else ""
+        return if (key != null) "room_${c}_$key$n.webp" else "room_$c$n.webp"
     }
+
+    /** よる（絵 も 夜 の もの に する 時間） */
+    fun isNight(hour: Int) = hour !in 5..18
+
+    /** よる の 家具・うさぎ に かける 色（夜 の 絵 に なじむ よう に） */
+    val nightTint = androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFFC4BCD9), BlendMode.Modulate)
 
     /** 行事 が ない 日 の 季節 の かざり */
     fun seasonKey(): String = when (app.thetahatch.kidshome.data.Ambience.season()) {
@@ -64,18 +71,18 @@ fun roomArt(name: String): ImageBitmap? {
 }
 
 /** 絵 を わく の 中 に（たて・よこ の 比 は そのまま、下 そろえ・まんなか） */
-fun DrawScope.drawFit(img: ImageBitmap, alignBottom: Boolean = true): Pair<IntOffset, IntSize> {
+fun DrawScope.drawFit(img: ImageBitmap, alignBottom: Boolean = true, tint: androidx.compose.ui.graphics.ColorFilter? = null): Pair<IntOffset, IntSize> {
     val s = minOf(size.width / img.width, size.height / img.height)
     val w = (img.width * s).toInt(); val h = (img.height * s).toInt()
     val x = ((size.width - w) / 2).toInt(); val y = if (alignBottom) (size.height - h).toInt() else ((size.height - h) / 2).toInt()
-    drawImage(img, srcOffset = IntOffset.Zero, srcSize = IntSize(img.width, img.height), dstOffset = IntOffset(x, y), dstSize = IntSize(w, h))
+    drawImage(img, srcOffset = IntOffset.Zero, srcSize = IntSize(img.width, img.height), dstOffset = IntOffset(x, y), dstSize = IntSize(w, h), colorFilter = tint)
     return IntOffset(x, y) to IntSize(w, h)
 }
 
 /**
  * まど：ガラス の ところ だけ に 空（あさ・ひる・ゆうがた・よる。お天気 が わるい と くもり 色）を 描いて、その 上 に わく の 絵。
  */
-fun DrawScope.cafeWindow(frame: ImageBitmap, glass: ImageBitmap?, hour: Int, cloudy: Boolean) {
+fun DrawScope.cafeWindow(frame: ImageBitmap, glass: ImageBitmap?, hour: Int, cloudy: Boolean, tint: androidx.compose.ui.graphics.ColorFilter? = null) {
     val s = minOf(size.width / frame.width, size.height / frame.height)
     val w = (frame.width * s).toInt(); val h = (frame.height * s).toInt()
     val x = ((size.width - w) / 2).toInt(); val y = ((size.height - h) / 2).toInt()
@@ -99,7 +106,7 @@ fun DrawScope.cafeWindow(frame: ImageBitmap, glass: ImageBitmap?, hour: Int, clo
         drawImage(glass, srcOffset = IntOffset.Zero, srcSize = IntSize(glass.width, glass.height), dstOffset = IntOffset(x, y), dstSize = IntSize(w, h), blendMode = BlendMode.DstIn)
         cv.restore()
     }
-    drawImage(frame, srcOffset = IntOffset.Zero, srcSize = IntSize(frame.width, frame.height), dstOffset = IntOffset(x, y), dstSize = IntSize(w, h))
+    drawImage(frame, srcOffset = IntOffset.Zero, srcSize = IntSize(frame.width, frame.height), dstOffset = IntOffset(x, y), dstSize = IntSize(w, h), colorFilter = tint)
 }
 
 /** へや の 絵 の 天井 の 電球（1600×1000 の 座標。13 まい とも 同じ 構図 なので 共通） */
@@ -117,7 +124,7 @@ private val BULBS = listOf(
  * あさ：うすい 暖色 ＋ まど から 朝 の 光 の すじ／ひる：そのまま／ゆうがた：オレンジ ＋ 夕日 の すじ／
  * よる：青く くらく して、天井 の 電球 が ともる（twinkle で ゆっくり またたく）、へや の あかり、まど から 月明かり。
  */
-fun DrawScope.roomLighting(hour: Int, twinkle: Float) {
+fun DrawScope.roomLighting(hour: Int, twinkle: Float, paintedNight: Boolean = false) {
     val W = 1600f; val H = 1000f
     // まど（WINDOW = 790,45,300,274）の まんなか と 下
     val wx = 940f; val wy = 180f
@@ -138,7 +145,12 @@ fun DrawScope.roomLighting(hour: Int, twinkle: Float) {
             drawRect(Brush.verticalGradient(listOf(Color(0x33FF9E6E), Color.Transparent), 0f, H * 0.6f), Offset.Zero, Size(W, H), blendMode = BlendMode.Screen)
             shaft(Color(0xFFFFB27A), 0.34f)
         }
-        else -> {
+        else -> if (paintedNight) {
+            // よる の 絵 が ある とき：絵 に まかせて、まど の 月明かり と 床 の あたたかい ひかり だけ
+            drawCircle(Brush.radialGradient(listOf(Color(0x339DB8FF), Color.Transparent), Offset(wx, wy), 240f), 240f, Offset(wx, wy), blendMode = BlendMode.Screen)
+            val k = 0.85f + 0.15f * kotlin.math.sin(twinkle * 6.283f)
+            drawOval(Brush.radialGradient(listOf(Color(0xFFFFD9A0).copy(alpha = 0.22f * k), Color.Transparent), Offset(800f, 860f), 520f), Offset(280f, 640f), Size(1040f, 440f), blendMode = BlendMode.Screen)
+        } else {
             // よる：くらく → あかり
             drawRect(Color(0xFF9AA3CF), Offset.Zero, Size(W, H), blendMode = BlendMode.Multiply)
             // へや の あかり（天井 から の あたたかい ひろがり）

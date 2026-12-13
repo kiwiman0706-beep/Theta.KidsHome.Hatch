@@ -175,7 +175,11 @@ fun RoomView(
             // 行事 の 日 は その かざり付け、ない 日 は 季節 の かざり（おやメニュー で「なし」なら かざらない）
             val evNow = roomEventSetting.let { if (it == "auto") RoomSeason.eventOf(cal) else if (it == "none") null else it }
             val bgKey = if (roomEventSetting == "none") null else evNow ?: RoomArt.seasonKey()
-            val bgArt = if (cafe) roomArt(RoomArt.background(theme, bgKey)) ?: roomArt(RoomArt.background(theme)) else null
+            // よる は 夜 の 絵（電球 が ともった へや）。家具 と うさぎ は 夜 の 色 を かけて なじませる
+            val nightRoom = cafe && RoomArt.isNight(hour)
+            val nightBg = if (nightRoom) roomArt(RoomArt.background(theme, bgKey, night = true)) ?: roomArt(RoomArt.background(theme, null, night = true)) else null
+            val bgArt = if (cafe) nightBg ?: roomArt(RoomArt.background(theme, bgKey)) ?: roomArt(RoomArt.background(theme)) else null
+            val tintF = if (nightBg != null) RoomArt.nightTint else null
             if (bgArt != null) androidx.compose.foundation.Image(bgArt, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
             else Canvas(Modifier.fillMaxSize()) { roomBack(theme) }
 
@@ -184,7 +188,7 @@ fun RoomView(
             // まど
             val frameArt = if (cafe) roomArt("window.webp") else null
             val glassArt = if (cafe) roomArt("window_glass.png") else null
-            if (frameArt != null) ArtThing(WINDOW, u, onClick = { onBoard("clock") }) { cafeWindow(frameArt, glassArt, hour, (Weather.forecast?.code ?: 0) >= 51) }
+            if (frameArt != null) ArtThing(WINDOW, u, onClick = { onBoard("clock") }) { cafeWindow(frameArt, glassArt, hour, (Weather.forecast?.code ?: 0) >= 51, tintF) }
             else Thing(WINDOW, u, 350f, 320f, onClick = { onBoard("clock") }) { window(theme, hour) }
             Weather.forecast?.let { f -> Tag("${Weather.emoji(f.code, f.isDay)} ${f.temp.toInt()}℃", WINDOW.x + WINDOW.w / 2, WINDOW.y + WINDOW.h - 80f, u, theme, Color.White) }
             // なふだ（子どもの きりかえ）と でんきの スイッチ（おうちのひと）
@@ -195,24 +199,24 @@ fun RoomView(
             }
             // テレビ・ラジオ
             val tvArt = if (cafe) roomArt("tv.webp") else null
-            if (hasTv) { if (tvArt != null) ArtThing(TV, u, onClick = onTv) { drawFit(tvArt) } else Thing(TV, u, 240f, 195f, onClick = onTv) { tv(theme) } }
+            if (hasTv) { if (tvArt != null) ArtThing(TV, u, onClick = onTv) { drawFit(tvArt, tint = tintF) } else Thing(TV, u, 240f, 195f, onClick = onTv) { tv(theme) } }
             if (hasTv) Overlay(TV, u) {
                 Text(if (locked) "🔒" else tvEmoji, fontSize = (u.value * (if (tvArt != null) 60 else 90)).sp, modifier = Modifier.align(if (tvArt != null) Alignment.TopCenter else Alignment.Center).offset(y = if (tvArt != null) u * 40f else -u * 10f))
             }
             if (locked && lockText != null && hasTv) Tag(lockText, TV.x + TV.w / 2, TV.y + TV.h - 12f, u, theme, theme.titleBars[0])
             val radioArt = if (cafe) roomArt("radio.webp") else null
-            if (radioArt != null) ArtThing(RADIO_C, u, onClick = onRadio) { drawFit(radioArt) } else Thing(RADIO, u, 135f, 85f, onClick = onRadio) { radio(theme) }
+            if (radioArt != null) ArtThing(RADIO_C, u, onClick = onRadio) { drawFit(radioArt, tint = tintF) } else Thing(RADIO, u, 135f, 85f, onClick = onRadio) { radio(theme) }
             // でんわ
             // イーゼル：いままで かいた 絵 を ときどき かえて かざる
             onEasel?.let { open -> Easel(theme, u, open) }
             // ピアノ（がっき）：かべぎわ に。でんわ は ピアノ の うえ
             val pianoArt = if (cafe) roomArt("piano.webp") else null
-            onPiano?.let { if (pianoArt != null) ArtThing(PIANO, u, onClick = it) { drawFit(pianoArt) } else Thing(PIANO, u, 250f, 400f, onClick = it) { piano(theme) } }
+            onPiano?.let { if (pianoArt != null) ArtThing(PIANO, u, onClick = it) { drawFit(pianoArt, tint = tintF) } else Thing(PIANO, u, 250f, 400f, onClick = it) { piano(theme) } }
             if (calls.isNotEmpty()) Thing(PHONE, u, 72f, 62f, onClick = onCall) { phone(theme) }
             // おもちゃばこ
             if (toys.isNotEmpty()) {
                 val toyArt = if (cafe) roomArt("toybox.webp") else null
-                if (toyArt != null) ArtThing(TOYBOX, u, onClick = { popup = "toys"; popupKey = toys.first().key }) { drawFit(toyArt) }
+                if (toyArt != null) ArtThing(TOYBOX, u, onClick = { popup = "toys"; popupKey = toys.first().key }) { drawFit(toyArt, tint = tintF) }
                 else Thing(TOYBOX, u, 270f, 330f, onClick = { popup = "toys"; popupKey = toys.first().key }) { toyChest(theme) }
                 if (toyArt == null) Overlay(TOYBOX, u) {
                     Text("🧸🪀⚽", fontSize = (u.value * 54).sp, modifier = Modifier.align(Alignment.TopCenter).offset(y = u * 92f))
@@ -220,7 +224,7 @@ fun RoomView(
             }
             val dollGuide = remember(app.thetahatch.kidshome.data.DollPack.version, app.thetahatch.kidshome.data.DollPack.pack, profile.id) { app.thetahatch.kidshome.data.DollPack.guideOn(context, profile.id) }
             val bunnyArt = if (cafe) remember(RoomArt.version.intValue, profile.id, theme.id) { RoomArt.get(context, "bunny_" + RoomArt.bunny(context, profile.id, theme) + ".webp") } else null
-            if (bunnyArt != null) BunnyMascot(theme, mascotLine, u, playful, bunnyArt, onMascot)
+            if (bunnyArt != null) BunnyMascot(theme, mascotLine, u, playful, bunnyArt, onMascot, tintF)
             else if (dollGuide || (GuidePack.installed && GuidePack.sprites != null)) {
                 // ガイド役（パラパラ漫画）
                 var center by remember { mutableStateOf(Offset.Zero) }
@@ -259,7 +263,7 @@ fun RoomView(
                         // 掲示板・本棚 は よみやすい まま（光 を のせない）
                         clipRect(BOARD.x, BOARD.y, BOARD.x + BOARD.w, BOARD.y + BOARD.h, androidx.compose.ui.graphics.ClipOp.Difference) {
                             clipRect(SHELF.x, SHELF.y, SHELF.x + SHELF.w, APPS.y + APPS.h, androidx.compose.ui.graphics.ClipOp.Difference) {
-                                roomLighting(hour, if (playful) twinkle else 0f)
+                                roomLighting(hour, if (playful) twinkle else 0f, paintedNight = nightBg != null)
                             }
                         }
                     }
@@ -324,7 +328,7 @@ private fun ArtThing(r: R, u: Dp, onClick: () -> Unit, draw: DrawScope.() -> Uni
 
 /** 🐰 うさぎ の しまい：ゆらゆら して、さわる と おしゃべり */
 @Composable
-private fun BunnyMascot(theme: KidTheme, line: String, u: Dp, playful: Boolean, art: androidx.compose.ui.graphics.ImageBitmap, onTap: (Offset) -> Unit) {
+private fun BunnyMascot(theme: KidTheme, line: String, u: Dp, playful: Boolean, art: androidx.compose.ui.graphics.ImageBitmap, onTap: (Offset) -> Unit, tint: androidx.compose.ui.graphics.ColorFilter? = null) {
     val idle = rememberInfiniteTransition(label = "bunny")
     val bob by idle.animateFloat(0f, -8f, infiniteRepeatable(tween(1100), RepeatMode.Reverse), label = "bob")
     var center by remember { mutableStateOf(Offset.Zero) }
@@ -332,7 +336,7 @@ private fun BunnyMascot(theme: KidTheme, line: String, u: Dp, playful: Boolean, 
         Modifier.offset(u * BUNNY.x, u * (BUNNY.y + (if (playful) bob else 0f))).size(u * BUNNY.w, u * BUNNY.h)
             .onGloballyPositioned { center = it.boundsInRoot().center }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onTap(center) },
-    ) { Canvas(Modifier.fillMaxSize()) { drawFit(art) } }
+    ) { Canvas(Modifier.fillMaxSize()) { drawFit(art, tint = tint) } }
     Bubble(theme, line, BUNNY.x + BUNNY.w / 2, BUNNY.y + 20f, u)
 }
 
