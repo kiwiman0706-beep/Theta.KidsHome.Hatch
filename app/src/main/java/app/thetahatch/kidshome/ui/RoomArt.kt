@@ -101,3 +101,59 @@ fun DrawScope.cafeWindow(frame: ImageBitmap, glass: ImageBitmap?, hour: Int, clo
     }
     drawImage(frame, srcOffset = IntOffset.Zero, srcSize = IntSize(frame.width, frame.height), dstOffset = IntOffset(x, y), dstSize = IntSize(w, h))
 }
+
+/** へや の 絵 の 天井 の 電球（1600×1000 の 座標。13 まい とも 同じ 構図 なので 共通） */
+private val BULBS = listOf(
+    // まんなか の 天井
+    573f to 85f, 632f to 78f, 686f to 60f, 736f to 35f, 862f to 40f, 910f to 64f, 968f to 78f, 1030f to 80f, 1088f to 68f,
+    // 左 の アーチ
+    195f to 330f, 245f to 332f, 297f to 322f, 344f to 305f, 391f to 281f, 430f to 248f, 460f to 212f,
+    // 右 の アーチ
+    1140f to 210f, 1167f to 245f, 1210f to 277f, 1252f to 305f, 1302f to 322f, 1352f to 333f, 1400f to 333f,
+)
+
+/**
+ * 🌅 へや の 時間帯 の 光（絵 は そのまま、上 に 色 と 光 を のせる。1600×1000 の 座標 で 描く）。
+ * あさ：うすい 暖色 ＋ まど から 朝 の 光 の すじ／ひる：そのまま／ゆうがた：オレンジ ＋ 夕日 の すじ／
+ * よる：青く くらく して、天井 の 電球 が ともる（twinkle で ゆっくり またたく）、へや の あかり、まど から 月明かり。
+ */
+fun DrawScope.roomLighting(hour: Int, twinkle: Float) {
+    val W = 1600f; val H = 1000f
+    // まど（WINDOW = 790,45,300,274）の まんなか と 下
+    val wx = 940f; val wy = 180f
+    fun shaft(c: Color, a: Float) {
+        val p = androidx.compose.ui.graphics.Path().apply {
+            moveTo(845f, 250f); lineTo(1035f, 250f); lineTo(860f, H); lineTo(360f, H); close()
+        }
+        drawPath(p, Brush.verticalGradient(listOf(c.copy(alpha = a), c.copy(alpha = a * 0.35f), Color.Transparent), 250f, H), blendMode = BlendMode.Screen)
+    }
+    when (hour) {
+        in 5..9 -> {
+            drawRect(Color(0xFFFFF1E2), Offset.Zero, Size(W, H), blendMode = BlendMode.Multiply)
+            shaft(Color(0xFFFFF4D6), 0.30f)
+        }
+        in 10..15 -> {}
+        in 16..18 -> {
+            drawRect(Color(0xFFFFD8BE), Offset.Zero, Size(W, H), blendMode = BlendMode.Multiply)
+            drawRect(Brush.verticalGradient(listOf(Color(0x33FF9E6E), Color.Transparent), 0f, H * 0.6f), Offset.Zero, Size(W, H), blendMode = BlendMode.Screen)
+            shaft(Color(0xFFFFB27A), 0.34f)
+        }
+        else -> {
+            // よる：くらく → あかり
+            drawRect(Color(0xFF9AA3CF), Offset.Zero, Size(W, H), blendMode = BlendMode.Multiply)
+            // へや の あかり（天井 から の あたたかい ひろがり）
+            drawOval(
+                Brush.radialGradient(listOf(Color(0x88FFD9A0), Color(0x33FFC98A), Color.Transparent), Offset(800f, 420f), 780f),
+                Offset(40f, -300f), Size(1520f, 1320f), blendMode = BlendMode.Screen,
+            )
+            // まど から 月明かり
+            drawCircle(Brush.radialGradient(listOf(Color(0x449DB8FF), Color.Transparent), Offset(wx, wy), 260f), 260f, Offset(wx, wy), blendMode = BlendMode.Screen)
+            // 電球
+            BULBS.forEachIndexed { i, (x, y) ->
+                val k = 0.75f + 0.25f * kotlin.math.sin(twinkle * 6.283f + i * 1.7f)
+                drawCircle(Brush.radialGradient(listOf(Color(0xFFFFE6A8).copy(alpha = 0.85f * k), Color(0x55FFC870), Color.Transparent), Offset(x, y), 46f), 46f, Offset(x, y), blendMode = BlendMode.Screen)
+                drawCircle(Color(0xFFFFF6D8).copy(alpha = 0.9f * k), 6f, Offset(x, y))
+            }
+        }
+    }
+}

@@ -37,7 +37,8 @@ class ShotsTest {
         runCatching { rule.onNodeWithText("はじめて つかう").performClick() }
         // 季節 と 時間帯（はる の あさ・なつ の ひる・あき の ゆうがた・ふゆ の よる）
         fun at(y: Int, m: Int, d: Int, h: Int) = java.util.Calendar.getInstance().apply { set(y, m - 1, d, h, 0, 0) }.timeInMillis
-        listOf("spring_morning" to at(2026, 4, 10, 8), "summer_day" to at(2026, 7, 20, 13), "autumn_evening" to at(2026, 10, 15, 17), "winter_night" to at(2026, 12, 13, 21), "newyear_day" to at(2027, 1, 3, 11), "hina_day" to at(2027, 3, 1, 14))
+        listOf("spring_morning" to at(2026, 4, 10, 8), "summer_day" to at(2026, 7, 20, 13), "autumn_evening" to at(2026, 10, 15, 17), "winter_night" to at(2026, 12, 13, 21), "newyear_day" to at(2027, 1, 3, 11), "hina_day" to at(2027, 3, 1, 14),
+            "xmas_1morning" to at(2026, 12, 20, 8), "xmas_2day" to at(2026, 12, 20, 13), "xmas_3evening" to at(2026, 12, 20, 17), "xmas_4night" to at(2026, 12, 20, 21))
             .forEach { (n, t) -> rule.runOnUiThread { app.thetahatch.kidshome.data.Ambience.now = t }; shot("00_home_$n") }
         rule.runOnUiThread { app.thetahatch.kidshome.data.Ambience.now = at(2026, 12, 13, 13) }
         shot("01_home")

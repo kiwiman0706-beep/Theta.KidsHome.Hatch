@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -57,6 +58,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -247,7 +249,22 @@ fun RoomView(
                 val k = size.width / RW
                 withTransform({ scale(k, k, pivot = Offset.Zero) }) { seasonDecor(ev, theme.outline) }
             }
-            if (night) Box(Modifier.fillMaxSize().background(Color(0xFF1B1F4A).copy(alpha = 0.22f)))
+            if (cafe && bgArt != null) {
+                // 🌅 時間帯 の 光（朝日・夕日 の すじ、よる は 電球 と へや の あかり）
+                val tw = rememberInfiniteTransition(label = "light")
+                val twinkle by tw.animateFloat(0f, 1f, infiniteRepeatable(tween(4000, easing = LinearEasing)), label = "tw")
+                Canvas(Modifier.fillMaxSize()) {
+                    val k = size.width / RW
+                    withTransform({ scale(k, k, pivot = Offset.Zero) }) {
+                        // 掲示板・本棚 は よみやすい まま（光 を のせない）
+                        clipRect(BOARD.x, BOARD.y, BOARD.x + BOARD.w, BOARD.y + BOARD.h, androidx.compose.ui.graphics.ClipOp.Difference) {
+                            clipRect(SHELF.x, SHELF.y, SHELF.x + SHELF.w, APPS.y + APPS.h, androidx.compose.ui.graphics.ClipOp.Difference) {
+                                roomLighting(hour, if (playful) twinkle else 0f)
+                            }
+                        }
+                    }
+                }
+            } else if (night) Box(Modifier.fillMaxSize().background(Color(0xFF1B1F4A).copy(alpha = 0.22f)))
 
         }
         // 小さな まど（本棚・ショーウインドウ・きせかえ）
