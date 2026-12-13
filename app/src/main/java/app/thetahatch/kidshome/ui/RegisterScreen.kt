@@ -168,7 +168,7 @@ fun RegisterScreen(onBack: () -> Unit) {
                                     .clickable(enabled = !paying) { basket = basket + it; message = null }.padding(6.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                Text(it.emoji, fontSize = 40.sp)
+                                ShopIcon(it.emoji, 52.dp)
                                 Text(it.name, fontSize = 13.sp, color = theme.outline, maxLines = 1)
                                 PriceTag("${price(it)}えん" + if (level >= 2) "＋ぜい" else "")
                             }
@@ -179,7 +179,7 @@ fun RegisterScreen(onBack: () -> Unit) {
                         Text(guest, fontSize = 90.sp)
                         DotText("これ を ください", theme, 20)
                         FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.Center) {
-                            basket.forEach { Text(it.emoji, fontSize = 44.sp, modifier = Modifier.padding(4.dp)) }
+                            basket.forEach { ShopIcon(it.emoji, 56.dp, Modifier.padding(4.dp)) }
                         }
                         Spacer(Modifier.height(10.dp))
                         DotText("${paid}えん で はらいます", theme, 22, theme.text)

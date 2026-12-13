@@ -114,7 +114,7 @@ fun RegisterDuo(theme: KidTheme, shop: Money.Shop, level: Int, onExit: () -> Uni
                                         .clickable { basket = basket + it }.padding(4.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
-                                    Text(it.emoji, fontSize = 30.sp)
+                                    ShopIcon(it.emoji, 38.dp)
                                     PriceTag("${price(it)}えん")
                                 }
                             }
@@ -186,7 +186,7 @@ fun RegisterDuo(theme: KidTheme, shop: Money.Shop, level: Int, onExit: () -> Uni
                                     if (i !in scanned) Box(
                                         Modifier.padding(end = 6.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).border(2.dp, theme.outline.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
                                             .clickable { scanned = scanned + i; beep?.startTone(ToneGenerator.TONE_PROP_BEEP, 120) }.padding(8.dp),
-                                    ) { Text(it.emoji, fontSize = 40.sp) }
+                                    ) { ShopIcon(it.emoji, 52.dp) }
                                 }
                             }
                         }

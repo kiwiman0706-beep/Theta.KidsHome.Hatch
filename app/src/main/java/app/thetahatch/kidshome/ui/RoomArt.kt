@@ -3,6 +3,7 @@ package app.thetahatch.kidshome.ui
 import android.content.Context
 import android.graphics.BitmapFactory
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -24,6 +25,11 @@ import androidx.compose.ui.unit.IntSize
  */
 object RoomArt {
     private val cache = HashMap<String, ImageBitmap?>()
+
+    /** assets の 絵（パス を そのまま） */
+    fun asset(c: Context, path: String): ImageBitmap? = cache.getOrPut("@" + path) {
+        runCatching { c.assets.open(path).use { BitmapFactory.decodeStream(it)?.asImageBitmap() } }.getOrNull()
+    }
 
     fun get(c: Context, name: String): ImageBitmap? = cache.getOrPut(name) {
         runCatching { c.assets.open("room/$name").use { BitmapFactory.decodeStream(it)?.asImageBitmap() } }.getOrNull()
@@ -62,6 +68,18 @@ object RoomArt {
         app.thetahatch.kidshome.data.Ambience.Season.AUTUMN -> "autumn"
         app.thetahatch.kidshome.data.Ambience.Season.WINTER -> "winter"
     }
+}
+
+/** 🛒 おみせ の 商品 の 絵（assets/shop/<えもじ の 16 しん>.webp）。カフェ の テーマ の とき だけ、なければ えもじ */
+@Composable
+fun ShopIcon(emoji: String, size: androidx.compose.ui.unit.Dp, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier) {
+    val c = LocalContext.current
+    val img = if (UiStyle.cafe) remember(emoji) {
+        val h = emoji.codePoints().toArray().filter { it != 0xFE0F }.joinToString("-") { Integer.toHexString(it) }
+        RoomArt.asset(c, "shop/$h.webp")
+    } else null
+    if (img != null) androidx.compose.foundation.Image(img, null, modifier.then(androidx.compose.ui.Modifier.size(size)))
+    else androidx.compose.material3.Text(emoji, fontSize = androidx.compose.ui.unit.TextUnit(size.value * 0.78f, androidx.compose.ui.unit.TextUnitType.Sp), modifier = modifier)
 }
 
 @Composable
