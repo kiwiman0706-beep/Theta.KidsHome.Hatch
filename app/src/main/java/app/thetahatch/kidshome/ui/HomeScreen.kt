@@ -196,9 +196,10 @@ fun HomeScreen(
     val room = config.homeStyle != "tabs"
     var overlay by remember { mutableStateOf<List<String>?>(null) }
     var overlayKey by remember { mutableStateOf<String?>(null) }
-    var mascotLine by remember(theme.id) {
+    val hourNow = Calendar.getInstance().apply { timeInMillis = app.thetahatch.kidshome.data.Ambience.now }.get(Calendar.HOUR_OF_DAY)
+    var mascotLine by remember(theme.id, hourNow) {
         mutableStateOf(
-            when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
+            when (hourNow) {
                 in 4..9 -> "おはよう！"
                 in 10..16 -> "こんにちは！"
                 in 17..19 -> "こんばんは！"
@@ -285,7 +286,7 @@ fun HomeScreen(
     ) {
         val wide = maxWidth > 760.dp && maxWidth > maxHeight
         RetroBackground(theme)
-        if (playful) FloatingDecorations(theme)
+        if (playful) { if (theme.cafe) SeasonParticles() else FloatingDecorations(theme) }
 
         Column(
             Modifier.fillMaxSize()
@@ -309,7 +310,7 @@ fun HomeScreen(
                             onGate = { showGate = true },
                             onMascot = { at ->
                                 mascotLine = (app.thetahatch.kidshome.data.GuidePack.manifest?.tap?.takeIf { it.isNotEmpty() }
-                                    ?: (theme.lines + "${profile.name}、だいすき！")).random().replace("{name}", profile.name)
+                                    ?: (theme.lines + app.thetahatch.kidshome.data.Ambience.greetings() + "${profile.name}、だいすき！")).random().replace("{name}", profile.name)
                                 burst(at, listOf("💗", "💖", "✨"))
                             },
                             onBoard = { k -> open(listOf(k)) },
@@ -581,7 +582,7 @@ private fun Header(config: AppConfig, theme: KidTheme, now: Long, updateBadge: B
             "${config.currentProfile.name}の ホーム", theme, 28, theme.text,
             modifier = Modifier.weight(1f, fill = false),
         )
-        listOf(Color(0xFFFFE29A), Color(0xFFB8F0A8), Color(0xFFFFB3CF)).forEach { c ->
+        if (!theme.cafe) listOf(Color(0xFFFFE29A), Color(0xFFB8F0A8), Color(0xFFFFB3CF)).forEach { c ->
             Box(
                 Modifier.padding(start = 8.dp).size(16.dp).clip(CircleShape).background(c)
                     .border(2.5.dp, theme.outline, CircleShape)
@@ -698,7 +699,7 @@ private fun MascotWindow(
     config: AppConfig, theme: KidTheme, stars: Int, playful: Boolean,
     onBurst: (Offset, List<String>) -> Unit, modifier: Modifier = Modifier,
 ) {
-    val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+    val hour = Calendar.getInstance().apply { timeInMillis = app.thetahatch.kidshome.data.Ambience.now }.get(Calendar.HOUR_OF_DAY)
     val greeting = when (hour) {
         in 4..9 -> "おはよう！"
         in 10..16 -> "こんにちは！"
@@ -970,3 +971,34 @@ private fun FloatingDecorations(theme: KidTheme) {
 }
 
 private data class Deco(val emoji: String, val x: Float, val y: Float, val size: Int, val phase: Float)
+
+/**
+ * 🍂 季節 の 舞う もの（はる は さくら、なつ は あわ、あき は おちば、ふゆ は ゆき）。よる は ほし も まざる。
+ * ゆっくり 上 から 下 へ、ゆらゆら。うすく して じゃま に ならない よう に。
+ */
+@Composable
+private fun SeasonParticles() {
+    val season = app.thetahatch.kidshome.data.Ambience.season()
+    val night = app.thetahatch.kidshome.data.Ambience.time() == app.thetahatch.kidshome.data.Ambience.Time.NIGHT
+    val t = rememberInfiniteTransition(label = "season")
+    val p by t.animateFloat(0f, 1f, infiniteRepeatable(tween(26000, easing = LinearEasing)), label = "fall")
+    val items = remember(season, night) {
+        val r = Random(season.ordinal * 31 + if (night) 7 else 0)
+        val pool = season.falling + if (night) listOf("⭐", "✨") else emptyList()
+        List(14) { Deco(pool[it % pool.size], r.nextFloat(), r.nextFloat(), 16 + r.nextInt(14), r.nextFloat()) }
+    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        items.forEach { d ->
+            val k = (p * (0.7f + d.x * 0.6f) + d.phase) % 1f
+            val sway = sin((k * 3 + d.phase) * 2 * PI).toFloat()
+            Text(
+                d.emoji,
+                fontSize = d.size.sp,
+                modifier = Modifier
+                    .offset(x = maxWidth * d.x + (sway * 22).dp, y = (maxHeight + 60.dp) * k - 40.dp)
+                    .rotate(sway * 25f)
+                    .alpha(0.5f),
+            )
+        }
+    }
+}

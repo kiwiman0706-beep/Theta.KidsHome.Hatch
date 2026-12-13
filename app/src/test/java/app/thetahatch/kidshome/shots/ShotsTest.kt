@@ -35,10 +35,15 @@ class ShotsTest {
         assumeTrue(System.getProperty("shots") == "1")
         rule.mainClock.advanceTimeBy(1500)
         runCatching { rule.onNodeWithText("はじめて つかう").performClick() }
+        // 季節 と 時間帯（はる の あさ・なつ の ひる・あき の ゆうがた・ふゆ の よる）
+        fun at(y: Int, m: Int, d: Int, h: Int) = java.util.Calendar.getInstance().apply { set(y, m - 1, d, h, 0, 0) }.timeInMillis
+        listOf("spring_morning" to at(2026, 4, 10, 8), "summer_day" to at(2026, 7, 20, 13), "autumn_evening" to at(2026, 10, 15, 17), "winter_night" to at(2026, 12, 13, 21))
+            .forEach { (n, t) -> rule.runOnUiThread { app.thetahatch.kidshome.data.Ambience.now = t }; shot("00_home_$n") }
+        rule.runOnUiThread { app.thetahatch.kidshome.data.Ambience.now = at(2026, 12, 13, 13) }
         shot("01_home")
         val list = listOf(
-            "DRAWING", "KUKU", "TASU", "SOROBAN", "HISSAN", "JAPAN", "DRIVE", "TYPING", "CODING",
-            "SUGOROKU", "REGISTER", "TOUCH", "DICT", "PUZZLE", "WORDPRO", "PARENT", "MOJI",
+            "DRAWING", "MOJI", "KUKU", "TASU", "SOROBAN", "HISSAN", "JAPAN", "DRIVE", "TYPING", "CODING",
+            "SUGOROKU", "REGISTER", "TOUCH", "DICT", "PUZZLE", "WORDPRO", "PARENT",
         )
         list.forEachIndexed { i, n ->
             runCatching {

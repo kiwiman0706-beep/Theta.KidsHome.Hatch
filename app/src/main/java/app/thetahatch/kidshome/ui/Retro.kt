@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -59,7 +60,7 @@ fun RetroWindow(
     modifier: Modifier = Modifier,
     title: String? = null,
     titleColor: Color = theme.titleBars.first(),
-    body: Color = Color(0xFFFFFDFE),
+    body: Color = Color.Unspecified,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -68,6 +69,32 @@ fun RetroWindow(
     // テレビのリモコン（十字キー）で選んでいるとき
     val focused by interaction.collectIsFocusedAsState()
     val scale by animateFloatAsState(if (pressed) 0.94f else if (focused) 1.05f else 1f, label = "press")
+    if (theme.cafe) {
+        // ☕ カフェ：角 の 大きい 紙、セピア の ほそい 線、やわらかい 影。タイトル は しましま の ひさし
+        val shape = RoundedCornerShape(22.dp)
+        val shadowC = theme.outline.copy(alpha = 0.55f)
+        Column(
+            modifier
+                .scale(scale)
+                .shadow(if (pressed) 2.dp else 7.dp, shape, ambientColor = shadowC, spotColor = shadowC)
+                .clip(shape)
+                .background(if (body == Color.Unspecified) theme.paper else body)
+                .border(if (focused) 4.dp else 2.dp, if (focused) theme.accent else theme.outline.copy(alpha = 0.8f), shape)
+                .then(
+                    if (onClick != null) Modifier.clickable(interactionSource = interaction, indication = null, onClick = onClick)
+                    else Modifier
+                ),
+        ) {
+            if (title != null) {
+                Box(Modifier.fillMaxWidth().drawBehind { awning(titleColor, 6.dp.toPx()) }.padding(start = 16.dp, end = 12.dp, top = 7.dp, bottom = 15.dp)) {
+                    Text(title, fontFamily = KiwiFont, fontSize = 15.sp, color = theme.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            content()
+        }
+        return
+    }
+    val body = if (body == Color.Unspecified) Color(0xFFFFFDFE) else body
     Column(
         modifier
             .scale(scale)
@@ -106,6 +133,20 @@ fun RetroWindow(
     }
 }
 
+/** カフェ の ひさし：しましま（色 と うすい 色）の 下 に、なみなみ（半円）の ふち */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.awning(c: Color, r: Float) {
+    val light = androidx.compose.ui.graphics.lerp(c, Color.White, 0.55f)
+    val base = size.height - r
+    val sw = r * 2
+    var x = 0f
+    var i = 0
+    while (x < size.width) {
+        drawRect(if (i % 2 == 0) c else light, Offset(x, 0f), androidx.compose.ui.geometry.Size(sw, base))
+        drawCircle(if (i % 2 == 0) c else light, r, Offset(x + r, base))
+        x += sw; i++
+    }
+}
+
 /** ドット文字のボタン */
 @Composable
 fun RetroButton(
@@ -119,6 +160,23 @@ fun RetroButton(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val focused by interaction.collectIsFocusedAsState()
+    if (theme.cafe) {
+        // ☕ カフェ：ころん と した まるい ボタン。おす と すこし ちぢむ
+        val shape = RoundedCornerShape(50)
+        val shadowC = theme.outline.copy(alpha = 0.5f)
+        Box(
+            modifier
+                .scale(if (pressed) 0.95f else 1f)
+                .shadow(if (pressed) 1.dp else 4.dp, shape, ambientColor = shadowC, spotColor = shadowC)
+                .clip(shape)
+                .background(color)
+                .border(if (focused) 4.dp else 2.dp, if (focused) theme.accent else theme.outline.copy(alpha = 0.8f), shape)
+                .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+                .padding(horizontal = 22.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center,
+        ) { Text(text, fontFamily = KiwiFont, fontSize = fontSize.sp, color = theme.text) }
+        return
+    }
     val shape = RoundedCornerShape(12.dp)
     Box(
         modifier
@@ -144,9 +202,24 @@ fun RetroIconButton(
     size: Dp = 56.dp,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(14.dp)
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    if (theme.cafe) {
+        val shape = RoundedCornerShape(18.dp)
+        val shadowC = theme.outline.copy(alpha = 0.5f)
+        Box(
+            Modifier.padding(5.dp)
+                .scale(if (selected) 0.94f else 1f)
+                .shadow(if (selected) 1.dp else 4.dp, shape, ambientColor = shadowC, spotColor = shadowC)
+                .size(size).clip(shape)
+                .background(if (selected) theme.titleBars.first() else theme.paper)
+                .border(if (focused || selected) 3.dp else 2.dp, if (focused) theme.accent else theme.outline.copy(alpha = 0.8f), shape)
+                .clickable(interactionSource = interaction, indication = null, onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) { Text(emoji, fontSize = (size.value * 0.48f).sp) }
+        return
+    }
+    val shape = RoundedCornerShape(14.dp)
     Box(
         Modifier.padding(5.dp)
             .offset(x = if (selected) 3.dp else 0.dp, y = if (selected) 3.dp else 0.dp)
@@ -159,9 +232,10 @@ fun RetroIconButton(
     ) { Text(emoji, fontSize = (size.value * 0.48f).sp) }
 }
 
-/** 方眼紙のグラデーション背景 */
+/** 方眼紙のグラデーション背景（カフェ の とき は 水彩紙 ＋ 時間帯 の 色） */
 @Composable
 fun RetroBackground(theme: KidTheme, modifier: Modifier = Modifier) {
+    if (theme.cafe) { CafeBackground(theme, modifier); return }
     Canvas(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(theme.bgTop, theme.bgBottom)))) {
         val step = 36.dp.toPx()
         val w = 1.5.dp.toPx()
@@ -169,6 +243,46 @@ fun RetroBackground(theme: KidTheme, modifier: Modifier = Modifier) {
         while (x < size.width) { drawLine(theme.grid, Offset(x, 0f), Offset(x, size.height), w); x += step }
         var y = step
         while (y < size.height) { drawLine(theme.grid, Offset(0f, y), Offset(size.width, y), w); y += step }
+    }
+}
+
+/**
+ * ☕ 水彩紙 の 背景：ぼんやり した 色 の にじみ と 紙 の つぶ。
+ * 時計 に あわせて：あさ は あわい 朝日、ひる は 空色、ゆうがた は ゆうやけ、よる は 夜空 と ほし。
+ */
+@Composable
+fun CafeBackground(theme: KidTheme, modifier: Modifier = Modifier) {
+    val time = app.thetahatch.kidshome.data.Ambience.time()
+    val grain = remember { val r = java.util.Random(7); List(260) { floatArrayOf(r.nextFloat(), r.nextFloat(), 0.6f + r.nextFloat() * 1.6f) } }
+    val stars = remember { val r = java.util.Random(11); List(28) { floatArrayOf(r.nextFloat(), r.nextFloat() * 0.55f, 1f + r.nextFloat() * 2f) } }
+    Canvas(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(theme.bgTop, theme.bgBottom)))) {
+        // 水彩 の にじみ
+        val blobs = listOf(
+            floatArrayOf(0.10f, 0.15f, 0.34f), floatArrayOf(0.88f, 0.10f, 0.30f), floatArrayOf(0.72f, 0.88f, 0.42f),
+            floatArrayOf(0.18f, 0.82f, 0.30f), floatArrayOf(0.48f, 0.42f, 0.45f),
+        )
+        blobs.forEachIndexed { i, b ->
+            val c = theme.titleBars[i % theme.titleBars.size]
+            val center = Offset(size.width * b[0], size.height * b[1])
+            val r = size.minDimension * b[2]
+            drawCircle(Brush.radialGradient(listOf(c.copy(alpha = 0.30f), c.copy(alpha = 0.10f), Color.Transparent), center, r), r, center)
+        }
+        // 紙 の つぶ
+        val dot = theme.outline.copy(alpha = 0.05f)
+        grain.forEach { g -> drawCircle(dot, g[2].dp.toPx(), Offset(size.width * g[0], size.height * g[1])) }
+        // 時間帯
+        when (time) {
+            app.thetahatch.kidshome.data.Ambience.Time.MORNING ->
+                drawRect(Brush.verticalGradient(listOf(Color(0x40FFD9A8), Color(0x18FFE9C9), Color.Transparent)))
+            app.thetahatch.kidshome.data.Ambience.Time.DAY ->
+                drawRect(Brush.verticalGradient(listOf(Color(0x22BFE3FF), Color.Transparent)))
+            app.thetahatch.kidshome.data.Ambience.Time.EVENING ->
+                drawRect(Brush.verticalGradient(listOf(Color(0x4CFF9E7A), Color(0x22FFC2A8), Color(0x0AFFE0C9))))
+            app.thetahatch.kidshome.data.Ambience.Time.NIGHT -> {
+                drawRect(Brush.verticalGradient(listOf(Color(0x552B2F6B), Color(0x33303A6B), Color(0x1A303A6B))))
+                stars.forEach { s -> drawCircle(Color.White.copy(alpha = 0.7f), s[2].dp.toPx(), Offset(size.width * s[0], size.height * s[1])) }
+            }
+        }
     }
 }
 

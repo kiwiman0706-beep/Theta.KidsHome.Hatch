@@ -154,7 +154,8 @@ fun RoomView(
     initialPopup: String? = null,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val cal = Calendar.getInstance().apply { timeInMillis = now }
+    // まど の 空・季節 の 飾り・花 は Ambience（1 分 ごと の 時計）に あわせる
+    val cal = Calendar.getInstance().apply { timeInMillis = app.thetahatch.kidshome.data.Ambience.now }
     val hour = cal.get(Calendar.HOUR_OF_DAY)
     val night = Store.config.nightDim && !app.thetahatch.kidshome.data.Beta.on && (hour >= 19 || hour < 6)
     var popup by remember { mutableStateOf(initialPopup) } // "shelf" / "toys"

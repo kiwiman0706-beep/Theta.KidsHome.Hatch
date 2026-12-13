@@ -124,8 +124,8 @@ data class AppConfig(
         fun kukuTile() = Tile(type = TileType.KUKU, label = "くくの ひょう", emoji = "✖️")
 
         fun default(): AppConfig {
-            val p1 = Profile(name = "おねえちゃん", themeId = "usagi", tiles = listOf(edupadTile(), drawingTile(), wordproTile(), puzzleTile(), instrumentTile()))
-            val p2 = Profile(name = "いもうと", themeId = "neko", tiles = listOf(edupadTile(), drawingTile(), wordproTile(), puzzleTile(), instrumentTile()))
+            val p1 = Profile(name = "おねえちゃん", themeId = "cafe_ichigo", tiles = listOf(edupadTile(), drawingTile(), wordproTile(), puzzleTile(), instrumentTile()))
+            val p2 = Profile(name = "いもうと", themeId = "cafe_mint", tiles = listOf(edupadTile(), drawingTile(), wordproTile(), puzzleTile(), instrumentTile()))
             return AppConfig(profiles = listOf(p1, p2), currentProfileId = p1.id)
         }
     }

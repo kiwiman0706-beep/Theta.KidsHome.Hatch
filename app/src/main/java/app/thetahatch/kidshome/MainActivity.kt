@@ -84,6 +84,18 @@ class MainActivity : ComponentActivity() {
             return
         }
         setContent {
+          // ☕ いま の 子 の テーマ が カフェ なら 丸い 字（本文 は Zen丸ゴシック）。時計 は 1 分 ごと に すすめる（季節・時間帯 の 演出）
+          val cafeNow = themeById(Store.config.currentProfile.themeId).cafe
+          androidx.compose.runtime.SideEffect { app.thetahatch.kidshome.ui.UiStyle.cafe = cafeNow }
+          androidx.compose.runtime.LaunchedEffect(Unit) {
+              while (true) {
+                  kotlinx.coroutines.delay(60_000 - System.currentTimeMillis() % 60_000)
+                  app.thetahatch.kidshome.data.Ambience.tick()
+              }
+          }
+          androidx.compose.material3.ProvideTextStyle(
+              androidx.compose.ui.text.TextStyle(fontFamily = if (cafeNow) app.thetahatch.kidshome.ui.ZenMaruFont else androidx.compose.ui.text.font.FontFamily.Default),
+          ) {
           androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
             Crossfade(screen, label = "screen") { s ->
                 when (s) {
@@ -164,6 +176,7 @@ class MainActivity : ComponentActivity() {
                     modifier = androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(bottom = 6.dp),
                 ) { androidx.compose.material3.Text("🧪 ベータ（せいげん なし）・おやモード に もどる", fontSize = 12.sp) }
             }
+          }
           }
         }
     }

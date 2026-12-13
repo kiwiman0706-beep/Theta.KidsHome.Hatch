@@ -3,13 +3,27 @@ package app.thetahatch.kidshome.ui
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import app.thetahatch.kidshome.R
 
 /** ドット文字（DotGothic16, SIL Open Font License） */
-val DotFont = FontFamily(Font(R.font.dotgothic16))
+private val DotGothic = FontFamily(Font(R.font.dotgothic16))
+/** 見出し：キウイ丸（Kiwi Maru, SIL OFL）。手書き っぽい 丸い 字 */
+val KiwiFont = FontFamily(Font(R.font.kiwi_maru))
+/** 本文：Zen丸ゴシック（Zen Maru Gothic, SIL OFL） */
+val ZenMaruFont = FontFamily(Font(R.font.zen_maru_gothic))
+
+/** いま の 見た目 が カフェ（ツリーハウス・カフェ）か。MainActivity が いま の 子 の テーマ から きめる */
+object UiStyle {
+    var cafe by androidx.compose.runtime.mutableStateOf(true)
+}
+
+/** 見出し の 字：カフェ の とき は キウイ丸、ほか の テーマ は もと の ドット 文字 */
+val DotFont: FontFamily get() = if (UiStyle.cafe) KiwiFont else DotGothic
 
 /**
  * キャラクターごとの見た目。
@@ -35,11 +49,38 @@ data class KidTheme(
     val decorations: List<String>,
     /** マスコットのせりふ */
     val lines: List<String>,
+    /** ツリーハウス・カフェ の 見た目（水彩紙 の 背景・ひさし の ついた 窓・やわらかい 影・丸い 字） */
+    val cafe: Boolean = false,
+    /** カフェ：窓 の 紙 の 色 */
+    val paper: Color = Color(0xFFFFFDFE),
 )
 
 private val commonLines = listOf("なにして あそぶ？", "きょうも げんき？", "いっしょに あそぼ！", "えらいね！", "だいすき！")
 
+private val cafeLines = listOf("いらっしゃいませ！", "なに して あそぶ？", "きょう の おすすめ は なにかな", "いっしょに あそぼ！", "だいすき！")
+
 val KidThemes = listOf(
+    // 🌳 こもれび の ツリーハウス・カフェ（水彩 の 絵本 タッチ。デザイン：docs/design/gemini-review-2.md）
+    KidTheme(
+        id = "cafe_ichigo", name = "カフェ（いちご）", mascot = "🐿️",
+        bgTop = Color(0xFFF6ECDD), bgBottom = Color(0xFFFDFBF7), grid = Color(0x00000000),
+        outline = Color(0xFF8C6A50), text = Color(0xFF5C4633), accent = Color(0xFFE8838E),
+        titleBars = listOf(Color(0xFFF7CFD3), Color(0xFFCFE6E1), Color(0xFFF6E3B4), Color(0xFFE2D6EE), Color(0xFFF8D9C4)),
+        bubbles = listOf(Color(0xFFFBE4E6), Color(0xFFE3F1EE), Color(0xFFFBF0D3), Color(0xFFEEE7F5)),
+        decorations = listOf("🍓", "🍪", "🌿", "☕", "🌸"),
+        lines = cafeLines + listOf("いちご の ケーキ やけたよ"),
+        cafe = true, paper = Color(0xFFFFFDF8),
+    ),
+    KidTheme(
+        id = "cafe_mint", name = "カフェ（ミント）", mascot = "🦔",
+        bgTop = Color(0xFFEAF1E6), bgBottom = Color(0xFFFBFCF7), grid = Color(0x00000000),
+        outline = Color(0xFF7A6650), text = Color(0xFF4F4333), accent = Color(0xFF6FB3A6),
+        titleBars = listOf(Color(0xFFCFE6E1), Color(0xFFF7CFD3), Color(0xFFE2D6EE), Color(0xFFF6E3B4), Color(0xFFD9E8C4)),
+        bubbles = listOf(Color(0xFFE3F1EE), Color(0xFFFBE4E6), Color(0xFFEEE7F5), Color(0xFFFBF0D3)),
+        decorations = listOf("🌿", "🍵", "🍪", "🌼", "📚"),
+        lines = cafeLines + listOf("ミント の ゼリー どうぞ"),
+        cafe = true, paper = Color(0xFFFFFEF9),
+    ),
     KidTheme(
         id = "usagi", name = "うさぎ", mascot = "🐰",
         bgTop = Color(0xFFFFD6E4), bgBottom = Color(0xFFFFF4F8), grid = Color(0x66FFFFFF),

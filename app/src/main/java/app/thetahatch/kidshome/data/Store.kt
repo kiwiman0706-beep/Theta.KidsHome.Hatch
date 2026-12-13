@@ -122,6 +122,11 @@ object Store {
             update { c -> c.copy(profiles = c.profiles.map { p -> if (p.tiles.any { it.type == TileType.REGISTER }) p else p.copy(tiles = p.tiles + AppConfig.registerTile()) }) }
             prefs.edit().putBoolean("added:register", true).apply()
         }
+        if (!prefs.getBoolean("theme:cafe", false)) {
+            // ツリーハウス・カフェ へ（おねえちゃん は いちご、つぎ の 子 は ミント。おやメニュー で もと に もどせる）
+            update { c -> c.copy(profiles = c.profiles.mapIndexed { i, p -> if (p.themeId.startsWith("cafe")) p else p.copy(themeId = if (i % 2 == 0) "cafe_ichigo" else "cafe_mint") }) }
+            prefs.edit().putBoolean("theme:cafe", true).apply()
+        }
         if (!prefs.getBoolean("added:drive", false)) {
             update { c -> c.copy(profiles = c.profiles.map { p -> if (p.tiles.any { it.type == TileType.DRIVE }) p else p.copy(tiles = p.tiles + AppConfig.driveTile()) }) }
             prefs.edit().putBoolean("added:drive", true).apply()
