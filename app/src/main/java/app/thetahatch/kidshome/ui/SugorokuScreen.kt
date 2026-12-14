@@ -154,7 +154,7 @@ private fun Piece(piece: String, size: Dp) {
         val img = remember(piece) { StampLibrary.bitmap(piece.removePrefix("img:"))?.asImageBitmap() }
         if (img != null) { Image(img, null, Modifier.size(size)); return }
     }
-    Box(Modifier.size(size), contentAlignment = Alignment.Center) { Text(if (piece.startsWith("img:")) "❔" else piece, fontSize = (size.value * 0.62f).sp) }
+    Box(Modifier.size(size), contentAlignment = Alignment.Center) { EmojiIcon(if (piece.startsWith("img:")) "❔" else piece, size * 0.8f) }
 }
 
 // ---------------------------------------------------------------- あそぶ
@@ -274,9 +274,9 @@ private fun Game(theme: KidTheme, players: List<Player>, level: Int, onQuit: () 
                     ) {
                         when (i) {
                             0 -> Text("スタート", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = theme.outline)
-                            Sugoroku.SIZE - 1 -> Text("🏁 ゴール", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = theme.outline)
+                            Sugoroku.SIZE - 1 -> Column(horizontalAlignment = Alignment.CenterHorizontally) { EmojiIcon("🏁", 30.dp); Text("ゴール", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = theme.outline) }
                             else -> {
-                                if (k.emoji.isNotEmpty()) Text(k.emoji, fontSize = 22.sp)
+                                if (k.emoji.isNotEmpty()) EmojiIcon(k.emoji, 30.dp)
                                 Text(if (k.label.isNotEmpty()) k.label else "$i", fontSize = 11.sp, color = theme.outline.copy(alpha = 0.7f))
                             }
                         }

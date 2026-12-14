@@ -151,7 +151,7 @@ fun TipDialog(
                                 Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(if (b == brush) theme.titleBars[0] else Color.White)
                                     .border(3.dp, theme.outline, RoundedCornerShape(12.dp)),
                                 contentAlignment = Alignment.Center,
-                            ) { Text(b.emoji, fontSize = 26.sp) }
+                            ) { EmojiIcon(b.emoji, 34.dp) }
                             Text(b.label, fontSize = 11.sp, color = theme.outline)
                         }
                     }
