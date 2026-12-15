@@ -36,7 +36,7 @@ data class Forecast(val temp: Double, val code: Int, val isDay: Boolean, val day
  */
 object Weather {
     var forecast by mutableStateOf<Forecast?>(null)
-        private set
+        internal set
     var error by mutableStateOf<String?>(null)
         private set
     private var loading = false

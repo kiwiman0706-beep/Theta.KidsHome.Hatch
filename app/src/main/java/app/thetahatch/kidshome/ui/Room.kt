@@ -494,20 +494,25 @@ private fun Board(theme: KidTheme, now: Long, profile: Profile, u: Dp, onOpen: (
 private fun ClockSlide(theme: KidTheme, now: Long, u: Dp) {
     val cal = Calendar.getInstance().apply { timeInMillis = now }
     val f = Weather.forecast
-    Row(Modifier.fillMaxSize().padding(u * 20f), verticalAlignment = Alignment.CenterVertically) {
-        Canvas(Modifier.size(u * 210f)) {
+    Row(Modifier.fillMaxSize().padding(u * 12f), verticalAlignment = Alignment.CenterVertically) {
+        Canvas(Modifier.size(u * 190f)) {
             val k = size.width / 150f
             withTransform({ scale(k, k, pivot = Offset.Zero) }) { clock(theme, cal) }
         }
-        Column(Modifier.weight(1f).padding(start = u * 24f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("%d:%02d".format(cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE)), fontFamily = DotFont, fontSize = (u.value * 64).sp, color = theme.outline)
-            Text(app.thetahatch.kidshome.data.Almanac.readTime(cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE)), fontFamily = DotFont, fontSize = (u.value * 20).sp, color = theme.outline.copy(alpha = 0.75f), maxLines = 1)
+        Column(Modifier.weight(1f).padding(start = u * 20f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("%d:%02d".format(cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE)), fontFamily = DotFont, fontSize = (u.value * 56).sp, lineHeight = (u.value * 60).sp, color = theme.outline)
+            Text(app.thetahatch.kidshome.data.Almanac.readTime(cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE)), fontFamily = DotFont, fontSize = (u.value * 18).sp, color = theme.outline.copy(alpha = 0.75f), maxLines = 1)
             if (f != null) {
-                Text(Weather.emoji(f.code, f.isDay), fontSize = (u.value * 56).sp)
-                Text(Weather.label(f.code), fontFamily = DotFont, fontSize = (u.value * 20).sp, color = theme.outline, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
-                Text("いま ${f.temp.toInt()}℃", fontFamily = DotFont, fontSize = (u.value * 30).sp, color = theme.outline)
-                f.days.firstOrNull()?.let { d -> Text("${d.max.toInt()}℃ / ${d.min.toInt()}℃  ☂${d.rain}%", fontFamily = DotFont, fontSize = (u.value * 22).sp, color = theme.outline.copy(alpha = 0.7f)) }
-                app.thetahatch.kidshome.data.Almanac.moon(now).let { m -> Text("${m.emoji} ${m.name}", fontFamily = DotFont, fontSize = (u.value * 20).sp, color = theme.outline.copy(alpha = 0.75f)) }
+                // おてんき：え と「はれ／いま 8℃」を よこ に ならべる（はみださない よう に）
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = u * 6f)) {
+                    Text(Weather.emoji(f.code, f.isDay), fontSize = (u.value * 44).sp)
+                    Column(Modifier.padding(start = u * 10f)) {
+                        Text(Weather.label(f.code), fontFamily = DotFont, fontSize = (u.value * 18).sp, color = theme.outline, maxLines = 1, softWrap = false)
+                        Text("いま ${f.temp.toInt()}℃", fontFamily = DotFont, fontSize = (u.value * 26).sp, color = theme.outline, maxLines = 1, softWrap = false)
+                    }
+                }
+                f.days.firstOrNull()?.let { d -> Text("${d.max.toInt()}℃ / ${d.min.toInt()}℃  ☂${d.rain}%", fontFamily = DotFont, fontSize = (u.value * 18).sp, color = theme.outline.copy(alpha = 0.7f), maxLines = 1) }
+                app.thetahatch.kidshome.data.Almanac.moon(now).let { m -> Text("${m.emoji} ${m.name}", fontFamily = DotFont, fontSize = (u.value * 18).sp, color = theme.outline.copy(alpha = 0.75f), maxLines = 1) }
             }
         }
     }

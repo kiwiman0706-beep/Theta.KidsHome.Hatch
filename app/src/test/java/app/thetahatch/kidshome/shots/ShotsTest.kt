@@ -2,6 +2,7 @@ package app.thetahatch.kidshome.shots
 
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import app.thetahatch.kidshome.MainActivity
@@ -42,6 +43,15 @@ class ShotsTest {
             .forEach { (n, t) -> rule.runOnUiThread { app.thetahatch.kidshome.data.Ambience.now = t }; shot("00_home_$n") }
         rule.runOnUiThread { app.thetahatch.kidshome.data.Ambience.now = at(2026, 12, 13, 13) }
         shot("01_home")
+        // こくばん の とけい（おてんき つき）
+        runCatching {
+            rule.runOnUiThread {
+                val d = app.thetahatch.kidshome.data.Day(at(2026, 12, 13, 0), 0, 11.0, 2.0, 10)
+                app.thetahatch.kidshome.data.Weather.forecast = app.thetahatch.kidshome.data.Forecast(8.0, 0, true, List(3) { d }, System.currentTimeMillis())
+            }
+            rule.onAllNodesWithText("▶")[0].performClick()
+            shot("01_home_clock")
+        }.onFailure { System.err.println("shot clock: $it") }
         // いもうと（ピンク）の へや
         runCatching {
             rule.runOnUiThread { app.thetahatch.kidshome.data.Store.update { c -> c.copy(currentProfileId = c.profiles.getOrNull(1)?.id ?: c.currentProfileId) } }

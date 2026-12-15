@@ -1,5 +1,7 @@
 package app.thetahatch.kidshome.ui
 
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawBehind
 import android.content.Context
 import android.graphics.BitmapFactory
 import androidx.compose.runtime.Composable
@@ -200,4 +202,12 @@ fun EmojiIcon(emoji: String, size: androidx.compose.ui.unit.Dp, modifier: androi
 fun roomArtAsset(path: String): ImageBitmap? {
     val c = LocalContext.current
     return remember(path) { RoomArt.asset(c, path) }
+}
+
+/** 水彩 の タイル（ふち に 色 が たまる）を 下 の 色 に かさねる。カフェ の とき だけ */
+fun androidx.compose.ui.Modifier.watercolorTile(): androidx.compose.ui.Modifier = if (!UiStyle.cafe) this else composed {
+    val tile = roomArtAsset("icon/tile.webp")
+    if (tile == null) this else this.drawBehind {
+        drawImage(tile, dstSize = IntSize(size.width.toInt(), size.height.toInt()), blendMode = BlendMode.Multiply)
+    }
 }

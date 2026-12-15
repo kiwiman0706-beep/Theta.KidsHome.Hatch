@@ -185,6 +185,7 @@ fun KukuScreen(startHidden: Boolean = false, onBack: () -> Unit) {
                                             else -> lerp(danColors[a - 1], Color.White, 0.6f)
                                         },
                                     )
+                                    .watercolorTile()
                                     .border(if (on || quiz == (a to b)) 3.dp else 1.dp, theme.outline.copy(alpha = if (on || quiz == (a to b)) 1f else 0.25f), RoundedCornerShape(10.dp))
                                     .clickable { tapCell(a, b) },
                                 contentAlignment = Alignment.Center,
@@ -208,7 +209,7 @@ fun KukuScreen(startHidden: Boolean = false, onBack: () -> Unit) {
                     Spacer(Modifier.height(10.dp))
                     // a が b こぶん
                     Text("$a が $b こぶん", fontSize = 16.sp, color = theme.outline)
-                    Dots(a, b, if (show) theme.titleBars[(a - 1) % theme.titleBars.size] else theme.outline.copy(alpha = 0.18f), theme.outline, Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp))
+                    Dots(a, b, if (show) theme.titleBars[(a - 1) % theme.titleBars.size] else theme.outline.copy(alpha = 0.18f), theme.outline, if (show) roomArtAsset("icon/macaron_${MACARONS[(a - 1) % MACARONS.size]}.webp") else null, Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp))
                     cheer?.let { DotText(it, theme, 24, theme.accent) }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
                         RetroButton("🔊 よむ", theme, Color.White, fontSize = 16) { voice.say(listOf(line), slow) }
@@ -229,6 +230,7 @@ internal fun Header(text: String, cell: androidx.compose.ui.unit.Dp, theme: KidT
     Box(
         Modifier.size(cell).padding(2.dp).clip(RoundedCornerShape(10.dp))
             .background(if (on) theme.titleBars[0] else color)
+            .watercolorTile()
             .border(2.dp, theme.outline, RoundedCornerShape(10.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -243,7 +245,7 @@ internal fun Header(text: String, cell: androidx.compose.ui.unit.Dp, theme: KidT
 
 /** a こ の まるが b れつ */
 @Composable
-private fun Dots(a: Int, b: Int, fill: Color, line: Color, modifier: Modifier) {
+private fun Dots(a: Int, b: Int, fill: Color, line: Color, macaron: androidx.compose.ui.graphics.ImageBitmap?, modifier: Modifier) {
     Canvas(modifier) {
         val step = minOf(size.width / (a + 0.5f), size.height / (b + 0.5f), 54.dp.toPx())
         val r = step * 0.36f
@@ -251,8 +253,17 @@ private fun Dots(a: Int, b: Int, fill: Color, line: Color, modifier: Modifier) {
         val y0 = (size.height - step * b) / 2 + step / 2
         for (row in 0 until b) for (col in 0 until a) {
             val c = Offset(x0 + col * step, y0 + row * step)
+            if (macaron != null) {
+                // 🧁 マカロン（よこ に すこし ながい）
+                val w = step * 0.9f; val h = w * macaron.height / macaron.width
+                drawImage(macaron, dstOffset = androidx.compose.ui.unit.IntOffset((c.x - w / 2).toInt(), (c.y - h / 2).toInt()), dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), h.toInt()))
+                continue
+            }
             drawCircle(fill, r, c)
             drawCircle(line, r, c, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f))
         }
     }
 }
+
+/** マカロン の いろ（icon/macaron_*.webp） */
+internal val MACARONS = listOf("pink", "sora", "lav", "lemon", "mint")

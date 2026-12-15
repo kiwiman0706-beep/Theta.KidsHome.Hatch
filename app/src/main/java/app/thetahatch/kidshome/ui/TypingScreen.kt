@@ -1,5 +1,6 @@
 package app.thetahatch.kidshome.ui
 
+import androidx.compose.ui.graphics.lerp
 import android.content.res.Configuration
 import android.media.AudioManager
 import android.media.ToneGenerator
@@ -260,8 +261,9 @@ private fun Key(theme: KidTheme, label: String, c: Char, lit: Boolean, glow: Flo
     val shape = RoundedCornerShape(10.dp)
     Box(
         modifier.fillMaxSize().clip(shape)
-            .background(if (lit) Color(0xFFFFE066).copy(alpha = glow) else base)
-            .border(if (lit) 4.dp else 2.dp, if (lit) theme.accent else theme.outline, shape)
+            .background(if (lit) Color(0xFFFFE066).copy(alpha = glow) else if (theme.cafe) lerp(base, Color.White, 0.25f) else base)
+            .watercolorTile()
+            .border(if (lit) 4.dp else 2.dp, if (lit) theme.accent else if (theme.cafe) theme.outline.copy(alpha = 0.55f) else theme.outline, shape)
             .clickable { onKey(c) },
         contentAlignment = Alignment.Center,
     ) {

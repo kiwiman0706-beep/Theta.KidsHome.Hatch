@@ -124,6 +124,7 @@ fun TasuScreen(startHard: Boolean = false, startHidden: Boolean = false, onBack:
                                                 else -> lerp(rowColors[ri], Color.White, 0.6f)
                                             },
                                         )
+                                        .watercolorTile()
                                         .border(if (on || isQuiz) 3.dp else 1.dp, theme.outline.copy(alpha = if (on || isQuiz) 1f else 0.25f), RoundedCornerShape(10.dp))
                                         .clickable { tapCell(a, b) },
                                     contentAlignment = Alignment.Center,
@@ -149,12 +150,12 @@ fun TasuScreen(startHard: Boolean = false, startHidden: Boolean = false, onBack:
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(14.dp).clip(RoundedCornerShape(7.dp)).background(Color(0xFFFF8FB1)))
+                        roomArtAsset("icon/macaron_pink.webp")?.let { androidx.compose.foundation.Image(it, null, Modifier.size(22.dp)) } ?: Box(Modifier.size(14.dp).clip(RoundedCornerShape(7.dp)).background(Color(0xFFFF8FB1)))
                         Text(" $a  ", fontSize = 15.sp, color = theme.outline)
-                        Box(Modifier.size(14.dp).clip(RoundedCornerShape(7.dp)).background(Color(0xFF6FB7FF)))
+                        roomArtAsset("icon/macaron_sora.webp")?.let { androidx.compose.foundation.Image(it, null, Modifier.size(22.dp)) } ?: Box(Modifier.size(14.dp).clip(RoundedCornerShape(7.dp)).background(Color(0xFF6FB7FF)))
                         Text(" $b", fontSize = 15.sp, color = theme.outline)
                     }
-                    TenFrames(a, if (show) b else 0, theme.outline, Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp))
+                    TenFrames(a, if (show) b else 0, theme.outline, roomArtAsset("icon/macaron_pink.webp"), roomArtAsset("icon/macaron_sora.webp"), Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp))
                     cheer?.let { DotText(it, theme, 24, theme.accent) }
                     if (hide) RetroButton("🎲 もんだい", theme, theme.titleBars[1 % theme.titleBars.size], fontSize = 16, modifier = Modifier.padding(top = 6.dp)) { newQuiz() }
                     Text(
@@ -169,7 +170,7 @@ fun TasuScreen(startHard: Boolean = false, startHidden: Boolean = false, onBack:
 
 /** 10 の わく（2 だん × 5）を ならべて、a こ（ピンク）と b こ（みずいろ）を じゅんに うめる */
 @Composable
-private fun TenFrames(a: Int, b: Int, line: Color, modifier: Modifier) {
+private fun TenFrames(a: Int, b: Int, line: Color, macA: androidx.compose.ui.graphics.ImageBitmap?, macB: androidx.compose.ui.graphics.ImageBitmap?, modifier: Modifier) {
     val frames = maxOf(1, (a + b + 9) / 10).coerceAtLeast((a + 9) / 10)
     Canvas(modifier) {
         val gap = 10.dp.toPx()
@@ -189,7 +190,11 @@ private fun TenFrames(a: Int, b: Int, line: Color, modifier: Modifier) {
                     n < a + b -> Color(0xFF6FB7FF)
                     else -> null
                 }
-                if (c != null) {
+                val mac = if (n < a) macA else if (n < a + b) macB else null
+                if (mac != null) {
+                    val mw = cellW * 0.86f; val mh = mw * mac.height / mac.width
+                    drawImage(mac, dstOffset = androidx.compose.ui.unit.IntOffset((cx + (cellW - mw) / 2).toInt(), (cy + (cellW - mh) / 2).toInt()), dstSize = androidx.compose.ui.unit.IntSize(mw.toInt(), mh.toInt()))
+                } else if (c != null) {
                     drawCircle(c, cellW * 0.36f, Offset(cx + cellW / 2, cy + cellW / 2))
                     drawCircle(line, cellW * 0.36f, Offset(cx + cellW / 2, cy + cellW / 2), style = Stroke(1.5f))
                 }
