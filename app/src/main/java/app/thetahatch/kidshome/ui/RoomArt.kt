@@ -57,6 +57,15 @@ object RoomArt {
 
     val version = androidx.compose.runtime.mutableIntStateOf(0)
 
+    /** 👗 きがえ：ドレス（ふつう）→ ふだんぎ → しろい ワンピース。うさぎ ごと に おぼえる */
+    val OUTFITS = listOf("", "_casual", "_slip")
+    fun outfit(c: Context, id: String): String = prefs(c).getString("outfit:$id", "")!!.takeIf { it in OUTFITS } ?: ""
+    fun nextOutfit(c: Context, id: String) {
+        val cur = OUTFITS.indexOf(outfit(c, id))
+        prefs(c).edit().putString("outfit:$id", OUTFITS[(cur + 1) % OUTFITS.size]).apply(); version.value++
+    }
+    fun bunnyFile(c: Context, id: String) = "bunny_$id${outfit(c, id)}.webp"
+
     /** へや の 絵：key は 行事（newyear・christmas など）か 季節（spring・summerday・autumn・winter）。なければ かざり なし */
     fun background(theme: KidTheme, key: String? = null, night: Boolean = false): String {
         val c = if (theme.id == "cafe_pink") "pink" else "sora"

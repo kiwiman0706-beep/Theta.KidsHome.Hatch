@@ -1,5 +1,6 @@
 package app.thetahatch.kidshome.ui
 
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -225,15 +226,15 @@ fun RoomView(
                 }
             }
             val dollGuide = remember(app.thetahatch.kidshome.data.DollPack.version, app.thetahatch.kidshome.data.DollPack.pack, profile.id) { app.thetahatch.kidshome.data.DollPack.guideOn(context, profile.id) }
-            val bunnyArt = if (cafe) remember(RoomArt.version.intValue, profile.id, theme.id) { RoomArt.get(context, "bunny_" + RoomArt.bunny(context, profile.id, theme) + ".webp") } else null
+            val bunnyArt = if (cafe) remember(RoomArt.version.intValue, profile.id, theme.id) { RoomArt.get(context, RoomArt.bunnyFile(context, RoomArt.bunny(context, profile.id, theme))) } else null
             if (bunnyArt != null) {
                 // 🐰 5 にん しまい：えらんだ 子 は まんなか に 大きく、ほか の 4 にん は へや の あちこち に
                 val main = RoomArt.bunny(context, profile.id, theme)
                 RoomArt.BUNNIES.filter { it.first != main }.forEachIndexed { i, (id, name) ->
-                    val art = remember(id, RoomArt.version.intValue) { RoomArt.get(context, "bunny_$id.webp") }
-                    if (art != null && i < SISTERS.size) SisterBunny(theme, SISTERS[i], name, art, u, playful, i, tintF)
+                    val art = remember(id, RoomArt.version.intValue) { RoomArt.get(context, RoomArt.bunnyFile(context, id)) }
+                    if (art != null && i < SISTERS.size) SisterBunny(theme, SISTERS[i], name, art, u, playful, i, tintF) { RoomArt.nextOutfit(context, id) }
                 }
-                BunnyMascot(theme, mascotLine, u, playful, bunnyArt, onMascot, tintF)
+                BunnyMascot(theme, mascotLine, u, playful, bunnyArt, onMascot, tintF) { RoomArt.nextOutfit(context, main) }
             }
             else if (dollGuide || (GuidePack.installed && GuidePack.sprites != null)) {
                 // ガイド役（パラパラ漫画）
@@ -338,7 +339,8 @@ private fun ArtThing(r: R, u: Dp, onClick: () -> Unit, draw: DrawScope.() -> Uni
 
 /** 🐰 しまい の ひとり（小さめ）：ゆらゆら、さわる と なまえ を いう */
 @Composable
-private fun SisterBunny(theme: KidTheme, r: R, name: String, art: androidx.compose.ui.graphics.ImageBitmap, u: Dp, playful: Boolean, index: Int, tint: androidx.compose.ui.graphics.ColorFilter?) {
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private fun SisterBunny(theme: KidTheme, r: R, name: String, art: androidx.compose.ui.graphics.ImageBitmap, u: Dp, playful: Boolean, index: Int, tint: androidx.compose.ui.graphics.ColorFilter?, onDress: () -> Unit) {
     val idle = rememberInfiniteTransition(label = "sis$index")
     val bob by idle.animateFloat(0f, -6f, infiniteRepeatable(tween(900 + index * 170), RepeatMode.Reverse), label = "bob")
     var line by remember { mutableStateOf("") }
@@ -346,23 +348,26 @@ private fun SisterBunny(theme: KidTheme, r: R, name: String, art: androidx.compo
     val lines = listOf("$name だよ！", "あそぼ！", "なに してるの？", "$name、だいすき？", "えへへ")
     Box(
         Modifier.offset(u * r.x, u * (r.y + (if (playful) bob else 0f))).size(u * r.w, u * r.h)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { line = lines[n % lines.size]; n++ },
+            // ながおし で おきがえ
+            .combinedClickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onLongClick = { onDress(); line = "おきがえ したよ！" }) { line = lines[n % lines.size]; n++ },
     ) { Canvas(Modifier.fillMaxSize()) { drawFit(art, tint = tint) } }
     if (line.isNotEmpty()) Bubble(theme, line, r.x + r.w / 2, r.y + 10f, u)
 }
 
 /** 🐰 うさぎ の しまい：ゆらゆら して、さわる と おしゃべり */
 @Composable
-private fun BunnyMascot(theme: KidTheme, line: String, u: Dp, playful: Boolean, art: androidx.compose.ui.graphics.ImageBitmap, onTap: (Offset) -> Unit, tint: androidx.compose.ui.graphics.ColorFilter? = null) {
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private fun BunnyMascot(theme: KidTheme, line: String, u: Dp, playful: Boolean, art: androidx.compose.ui.graphics.ImageBitmap, onTap: (Offset) -> Unit, tint: androidx.compose.ui.graphics.ColorFilter? = null, onDress: () -> Unit = {}) {
     val idle = rememberInfiniteTransition(label = "bunny")
     val bob by idle.animateFloat(0f, -8f, infiniteRepeatable(tween(1100), RepeatMode.Reverse), label = "bob")
     var center by remember { mutableStateOf(Offset.Zero) }
+    var dressed by remember { mutableStateOf(false) }
     Box(
         Modifier.offset(u * BUNNY.x, u * (BUNNY.y + (if (playful) bob else 0f))).size(u * BUNNY.w, u * BUNNY.h)
             .onGloballyPositioned { center = it.boundsInRoot().center }
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onTap(center) },
+            .combinedClickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onLongClick = { onDress(); dressed = true }) { dressed = false; onTap(center) },
     ) { Canvas(Modifier.fillMaxSize()) { drawFit(art, tint = tint) } }
-    Bubble(theme, line, BUNNY.x + BUNNY.w / 2, BUNNY.y + 20f, u)
+    Bubble(theme, if (dressed) "おきがえ したよ！" else line, BUNNY.x + BUNNY.w / 2, BUNNY.y + 20f, u)
 }
 
 @Composable
