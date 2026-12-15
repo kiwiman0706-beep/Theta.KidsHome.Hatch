@@ -597,10 +597,13 @@ private fun TimetableSlide(theme: KidTheme, profile: Profile, now: Long, u: Dp) 
 @Composable
 private fun Bookshelf(theme: KidTheme, shelves: List<Shelf>, u: Dp, onShelf: (Shelf) -> Unit) {
     val o = theme.outline
-    val shelfArt = if (theme.cafe && shelves.size == 3) roomArt("shelf.webp") else null
+    // ☕ 白い 本棚（絵）：3 だん と 4 だん（おはなし が ある とき）。だん の 位置 は 絵 に あわせる（たて の わりあい）
+    val four = shelves.size == 4
+    val shelfArt = if (theme.cafe && shelves.size in 3..4) roomArt(if (four) "shelf4.webp" else "shelf.webp") else null
     if (shelfArt != null) {
-        // ☕ 3 だん の 白い 本棚（絵）。だん の 位置 は 絵 に あわせる（たて の わりあい）
-        val rows = listOf(0.165f to 0.372f, 0.415f to 0.618f, 0.665f to 0.842f)
+        val rows = if (four) listOf(0.150f to 0.308f, 0.340f to 0.491f, 0.530f to 0.671f, 0.712f to 0.844f)
+        else listOf(0.165f to 0.372f, 0.415f to 0.618f, 0.665f to 0.842f)
+        val k = if (four) 0.72f else 1f
         Box(Modifier.offset(u * SHELF.x, u * SHELF.y).size(u * SHELF.w, u * SHELF.h)) {
             androidx.compose.foundation.Image(shelfArt, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
             shelves.forEachIndexed { i, s ->
@@ -615,10 +618,10 @@ private fun Bookshelf(theme: KidTheme, shelves: List<Shelf>, u: Dp, onShelf: (Sh
                         val books = s.tiles.map { it.emoji }.ifEmpty { listOf(s.emoji) }
                         books.take(5).forEachIndexed { j, e ->
                             val bookArt = roomArtAsset("icon/book_${(i * 3 + j) % 5 + 1}.webp")
-                            val bw = u * 50f; val bh = u * (100f + (j % 3) * 12f)
+                            val bw = u * (50f * k); val bh = u * ((100f + (j % 3) * 12f) * k)
                             if (bookArt != null) Box(Modifier.padding(end = u * 3f).size(bw, bh), contentAlignment = Alignment.Center) {
                                 androidx.compose.foundation.Image(bookArt, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
-                                EmojiIcon(e, u * 46f)
+                                EmojiIcon(e, u * (46f * k))
                             } else Box(
                                 Modifier.padding(end = u * 3f).size(bw, bh).clip(RoundedCornerShape(u * 6f))
                                     .background(BookColors[(i * 3 + j) % BookColors.size]).border(2.dp, o.copy(alpha = 0.7f), RoundedCornerShape(u * 6f)),
