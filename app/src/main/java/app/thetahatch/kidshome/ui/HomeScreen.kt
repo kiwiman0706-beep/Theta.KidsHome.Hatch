@@ -197,6 +197,7 @@ fun HomeScreen(
     var overlay by remember { mutableStateOf<List<String>?>(null) }
     var overlayKey by remember { mutableStateOf<String?>(null) }
     val hourNow = Calendar.getInstance().apply { timeInMillis = app.thetahatch.kidshome.data.Ambience.now }.get(Calendar.HOUR_OF_DAY)
+    var mascotTaps by remember(profile.id) { mutableIntStateOf(0) }
     var mascotLine by remember(theme.id, hourNow) {
         mutableStateOf(
             when (hourNow) {
@@ -309,8 +310,13 @@ fun HomeScreen(
                             tileView = { t, i -> TileWindow(t, theme, i, locked && t.isVideo) { onTile(t) } },
                             onGate = { showGate = true },
                             onMascot = { at ->
-                                mascotLine = (app.thetahatch.kidshome.data.GuidePack.manifest?.tap?.takeIf { it.isNotEmpty() }
-                                    ?: (theme.lines + app.thetahatch.kidshome.data.Ambience.greetings() + "${profile.name}、だいすき！")).random().replace("{name}", profile.name)
+                                // 🐰 まんなか の うさぎ も なまえ を いう（さいしょ の 1 かい は かならず）
+                                val bunnyName = if (theme.cafe) RoomArt.BUNNIES.firstOrNull { it.first == RoomArt.bunny(context, profile.id, theme) }?.second else null
+                                val named = bunnyName?.let { listOf("$it だよ！", "わたし、$it！", "$it と あそぼ！") } ?: emptyList()
+                                mascotTaps++
+                                mascotLine = if (mascotTaps == 1 && named.isNotEmpty() && app.thetahatch.kidshome.data.GuidePack.manifest?.tap.isNullOrEmpty()) named[0]
+                                else (app.thetahatch.kidshome.data.GuidePack.manifest?.tap?.takeIf { it.isNotEmpty() }
+                                    ?: (theme.lines + app.thetahatch.kidshome.data.Ambience.greetings() + "${profile.name}、だいすき！" + named)).random().replace("{name}", profile.name)
                                 burst(at, listOf("💗", "💖", "✨"))
                             },
                             onBoard = { k -> open(listOf(k)) },
