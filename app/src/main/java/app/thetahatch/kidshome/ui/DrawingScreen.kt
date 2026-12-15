@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -147,6 +148,8 @@ fun DrawingScreen(onBack: () -> Unit) {
     var showShop by remember { mutableStateOf(false) }
     var stampPreview by remember { mutableStateOf<Stamp?>(null) }
     var color by remember { mutableStateOf(Color(drawPrefs.getInt("color", palette[3].toArgb()))) }
+    // ☕ 水彩 の えのぐ の しずく（パレット）
+    val blob = if (theme.cafe) roomArtAsset("icon/paint_blob.webp") else null
     LaunchedEffect(brush, penSize, opacity, color) {
         drawPrefs.edit().putString("brush", brush.name).putFloat("size", penSize).putFloat("opacity", opacity).putInt("color", color.toArgb()).apply()
     }
@@ -446,11 +449,12 @@ fun DrawingScreen(onBack: () -> Unit) {
                             Modifier.padding(4.dp).size(56.dp).clip(CircleShape).background(color.copy(alpha = opacity.coerceAtLeast(0.15f)))
                                 .border(4.dp, theme.outline, CircleShape).clickable { showColorMaker = true },
                             contentAlignment = Alignment.Center,
-                        ) { Text("🎨", fontSize = 22.sp) }
+                        ) { EmojiIcon("🎨", 30.dp) }
                         RetroIconButton("🧪", theme, dropper, 50.dp) { dropper = !dropper; if (dropper) { fillMode = false; stampMode = false } }
                         // さいきん つかった いろ
                         recent.forEach { c ->
-                            Box(
+                            if (blob != null) PaintBlob(blob, c, color == c, 40.dp, theme) { useColor(c, remember = false) }
+                            else Box(
                                 Modifier.padding(3.dp).size(38.dp).clip(CircleShape).background(c)
                                     .border(if (color == c) 4.dp else 2.dp, theme.outline, CircleShape).clickable { useColor(c, remember = false) }
                             )
@@ -458,6 +462,7 @@ fun DrawingScreen(onBack: () -> Unit) {
                         Box(Modifier.padding(horizontal = 6.dp).width(3.dp).height(44.dp).background(theme.outline.copy(alpha = 0.4f)))
                         palette.forEach { c ->
                             val selected = color == c
+                            if (blob != null) { PaintBlob(blob, c, selected, 46.dp, theme) { useColor(c) }; return@forEach }
                             Box(
                                 Modifier.padding(3.dp)
                                     .offset(y = if (selected) (-4).dp else 0.dp)
@@ -675,3 +680,17 @@ private fun savePhoto(context: Context, bitmap: Bitmap): Boolean = runCatching {
     resolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } ?: return false
     true
 }.getOrDefault(false)
+
+/** 🎨 えのぐ の しずく（白い しずく の 絵 に いろ を かける）。えらぶ と すこし 大きく・うかぶ */
+@Composable
+private fun PaintBlob(blob: androidx.compose.ui.graphics.ImageBitmap, c: Color, selected: Boolean, size: androidx.compose.ui.unit.Dp, theme: KidTheme, onClick: () -> Unit) {
+    val f = remember(c) { androidx.compose.ui.graphics.ColorFilter.tint(c, androidx.compose.ui.graphics.BlendMode.Modulate) }
+    Box(
+        Modifier.padding(2.dp).offset(y = if (selected) (-5).dp else 0.dp).size(size)
+            .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (selected) Box(Modifier.matchParentSize().clip(CircleShape).background(theme.accent.copy(alpha = 0.25f)))
+        androidx.compose.foundation.Image(blob, null, Modifier.fillMaxSize().scale(if (selected) 1.08f else 1f), colorFilter = f)
+    }
+}

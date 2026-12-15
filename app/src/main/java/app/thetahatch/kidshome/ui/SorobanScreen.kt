@@ -115,6 +115,12 @@ fun SorobanScreen(onBack: () -> Unit) {
 private fun Abacus(rods: List<Rod>, modifier: Modifier, onChange: (Int, Rod) -> Unit) {
     val wood = Color(0xFF8A5A33); val woodDark = Color(0xFF5E3A1E)
     val bead = Color(0xFF3B2A20); val beadHi = Color(0xFF7A5A44)
+    // ☕ 水彩：木 の わく と パステル の 玉（かぞえる 玉 は ピンク）
+    val cafe = UiStyle.cafe
+    val woodArt = if (cafe) roomArtAsset("icon/wood.webp") else null
+    val beadArt = if (cafe) roomArtAsset("icon/bead_wood.webp") else null
+    val beadOnArt = if (cafe) roomArtAsset("icon/bead_pink.webp") else null
+    val woodBrush = remember(woodArt) { woodArt?.let { androidx.compose.ui.graphics.ShaderBrush(androidx.compose.ui.graphics.ImageShader(it, androidx.compose.ui.graphics.TileMode.Repeated, androidx.compose.ui.graphics.TileMode.Repeated)) } }
     Canvas(
         modifier.pointerInput(rods.size) {
             detectTapGestures { o ->
@@ -132,17 +138,32 @@ private fun Abacus(rods: List<Rod>, modifier: Modifier, onChange: (Int, Rod) -> 
     ) {
         val g = geom(size.width, size.height, rods.size)
         // わく
-        drawRoundRect(woodDark, Offset(g.left - g.frame, g.top - g.frame), Size(g.step * rods.size + g.frame * 2, g.bottom - g.top + g.frame * 2), CornerRadius(18f))
-        drawRoundRect(Color(0xFFF6EAD8), Offset(g.left, g.top), Size(g.step * rods.size, g.bottom - g.top), CornerRadius(6f))
+        val outer = Size(g.step * rods.size + g.frame * 2, g.bottom - g.top + g.frame * 2)
+        if (woodBrush != null) {
+            drawRoundRect(woodBrush, Offset(g.left - g.frame, g.top - g.frame), outer, CornerRadius(22f))
+            drawRoundRect(Color(0xFF9B7A5C).copy(alpha = 0.7f), Offset(g.left - g.frame, g.top - g.frame), outer, CornerRadius(22f), style = androidx.compose.ui.graphics.drawscope.Stroke(3f))
+            drawRoundRect(Color(0xFFFFF8EE), Offset(g.left, g.top), Size(g.step * rods.size, g.bottom - g.top), CornerRadius(8f))
+        } else {
+            drawRoundRect(woodDark, Offset(g.left - g.frame, g.top - g.frame), outer, CornerRadius(18f))
+            drawRoundRect(Color(0xFFF6EAD8), Offset(g.left, g.top), Size(g.step * rods.size, g.bottom - g.top), CornerRadius(6f))
+        }
         // はり と 定位点
-        drawRect(wood, Offset(g.left, g.beam - g.beamH / 2), Size(g.step * rods.size, g.beamH))
+        if (woodBrush != null) {
+            drawRect(woodBrush, Offset(g.left, g.beam - g.beamH / 2), Size(g.step * rods.size, g.beamH))
+            drawRect(Color(0xFF9B7A5C).copy(alpha = 0.35f), Offset(g.left, g.beam - g.beamH / 2), Size(g.step * rods.size, g.beamH))
+        } else drawRect(wood, Offset(g.left, g.beam - g.beamH / 2), Size(g.step * rods.size, g.beamH))
         rods.indices.forEach { i ->
             val x = g.rodX(i)
-            drawLine(Color(0xFF9C8A70), Offset(x, g.top), Offset(x, g.bottom), g.step * 0.06f)
+            drawLine(if (cafe) Color(0xFFC9B49A) else Color(0xFF9C8A70), Offset(x, g.top), Offset(x, g.bottom), g.step * 0.06f)
             if ((rods.size - 1 - i) % 3 == 0) drawCircle(Color.White, g.beamH * 0.22f, Offset(x, g.beam))
         }
         fun beadAt(x: Float, y: Float, on: Boolean) {
             val w = g.step * 0.86f; val h = g.bh * 0.92f
+            val art = if (on) beadOnArt else beadArt
+            if (art != null) {
+                drawImage(art, dstOffset = androidx.compose.ui.unit.IntOffset((x - w / 2).toInt(), (y - h / 2).toInt()), dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), h.toInt()))
+                return
+            }
             drawRoundRect(
                 Brush.verticalGradient(listOf(beadHi, bead, bead, beadHi), startY = y - h / 2, endY = y + h / 2),
                 Offset(x - w / 2, y - h / 2), Size(w, h), CornerRadius(h / 2),
