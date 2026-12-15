@@ -58,7 +58,10 @@ object RoomArt {
     val version = androidx.compose.runtime.mutableIntStateOf(0)
 
     /** 👗 きがえ：ドレス（ふつう）→ ふだんぎ → しろい ワンピース。うさぎ ごと に おぼえる */
-    val OUTFITS = listOf("", "_casual", "_slip")
+    val OUTFITS = listOf("", "_d1", "_d2", "_d3", "_d4", "_d5", "_t1", "_t2", "_t3", "_t4", "_t5", "_casual", "_slip")
+    /** 👗 クローゼット を ひらいて いる うさぎ（null = とじて いる） */
+    val dressFor = androidx.compose.runtime.mutableStateOf<String?>(null)
+    fun setOutfit(c: Context, id: String, o: String) { prefs(c).edit().putString("outfit:$id", o).apply(); version.value++ }
     fun outfit(c: Context, id: String): String = prefs(c).getString("outfit:$id", "")!!.takeIf { it in OUTFITS } ?: ""
     fun nextOutfit(c: Context, id: String) {
         val cur = OUTFITS.indexOf(outfit(c, id))

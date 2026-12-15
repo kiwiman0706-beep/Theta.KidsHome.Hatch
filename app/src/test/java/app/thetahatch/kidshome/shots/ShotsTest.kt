@@ -52,6 +52,12 @@ class ShotsTest {
             rule.onAllNodesWithText("▶")[0].performClick()
             shot("01_home_clock")
         }.onFailure { System.err.println("shot clock: $it") }
+        // 👗 クローゼット
+        runCatching {
+            rule.runOnUiThread { app.thetahatch.kidshome.ui.RoomArt.dressFor.value = "moka" }
+            shot("01_home_wardrobe")
+            rule.runOnUiThread { app.thetahatch.kidshome.ui.RoomArt.dressFor.value = null }
+        }.onFailure { System.err.println("shot wardrobe: $it") }
         // いもうと（ピンク）の へや
         runCatching {
             rule.runOnUiThread { app.thetahatch.kidshome.data.Store.update { c -> c.copy(currentProfileId = c.profiles.getOrNull(1)?.id ?: c.currentProfileId) } }

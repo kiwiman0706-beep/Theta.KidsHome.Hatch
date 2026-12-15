@@ -227,14 +227,16 @@ fun RoomView(
             }
             val dollGuide = remember(app.thetahatch.kidshome.data.DollPack.version, app.thetahatch.kidshome.data.DollPack.pack, profile.id) { app.thetahatch.kidshome.data.DollPack.guideOn(context, profile.id) }
             val bunnyArt = if (cafe) remember(RoomArt.version.intValue, profile.id, theme.id) { RoomArt.get(context, RoomArt.bunnyFile(context, RoomArt.bunny(context, profile.id, theme))) } else null
+            var dressFor by RoomArt.dressFor
             if (bunnyArt != null) {
                 // 🐰 5 にん しまい：えらんだ 子 は まんなか に 大きく、ほか の 4 にん は へや の あちこち に
                 val main = RoomArt.bunny(context, profile.id, theme)
                 RoomArt.BUNNIES.filter { it.first != main }.forEachIndexed { i, (id, name) ->
                     val art = remember(id, RoomArt.version.intValue) { RoomArt.get(context, RoomArt.bunnyFile(context, id)) }
-                    if (art != null && i < SISTERS.size) SisterBunny(theme, SISTERS[i], name, art, u, playful, i, tintF) { RoomArt.nextOutfit(context, id) }
+                    if (art != null && i < SISTERS.size) SisterBunny(theme, SISTERS[i], name, art, u, playful, i, tintF) { dressFor = id }
                 }
-                BunnyMascot(theme, mascotLine, u, playful, bunnyArt, onMascot, tintF) { RoomArt.nextOutfit(context, main) }
+                BunnyMascot(theme, mascotLine, u, playful, bunnyArt, onMascot, tintF) { dressFor = main }
+                dressFor?.let { id -> Wardrobe(theme, id) { dressFor = null } }
             }
             else if (dollGuide || (GuidePack.installed && GuidePack.sprites != null)) {
                 // ガイド役（パラパラ漫画）
@@ -349,7 +351,7 @@ private fun SisterBunny(theme: KidTheme, r: R, name: String, art: androidx.compo
     Box(
         Modifier.offset(u * r.x, u * (r.y + (if (playful) bob else 0f))).size(u * r.w, u * r.h)
             // ながおし で おきがえ
-            .combinedClickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onLongClick = { onDress(); line = "おきがえ したよ！" }) { line = lines[n % lines.size]; n++ },
+            .combinedClickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onLongClick = { onDress(); line = "どれ に しようかな？" }) { line = lines[n % lines.size]; n++ },
     ) { Canvas(Modifier.fillMaxSize()) { drawFit(art, tint = tint) } }
     if (line.isNotEmpty()) Bubble(theme, line, r.x + r.w / 2, r.y + 10f, u)
 }
@@ -365,7 +367,7 @@ private fun BunnyMascot(theme: KidTheme, line: String, u: Dp, playful: Boolean, 
     Box(
         Modifier.offset(u * BUNNY.x, u * (BUNNY.y + (if (playful) bob else 0f))).size(u * BUNNY.w, u * BUNNY.h)
             .onGloballyPositioned { center = it.boundsInRoot().center }
-            .combinedClickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onLongClick = { onDress(); dressed = true }) { dressed = false; onTap(center) },
+            .combinedClickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onLongClick = { onDress() }) { dressed = false; onTap(center) },
     ) { Canvas(Modifier.fillMaxSize()) { drawFit(art, tint = tint) } }
     Bubble(theme, if (dressed) "おきがえ したよ！" else line, BUNNY.x + BUNNY.w / 2, BUNNY.y + 20f, u)
 }
@@ -1038,5 +1040,35 @@ private fun Bubble(theme: KidTheme, line: String, cx: Float, bottom: Float, u: D
             Modifier.wrapContentSize().clip(RoundedCornerShape(u * 22f)).background(theme.bubbles[0])
                 .border(2.5.dp, theme.outline, RoundedCornerShape(u * 22f)).padding(horizontal = u * 18f, vertical = u * 8f),
         ) { Text(line, fontFamily = DotFont, fontSize = (u.value * 28).sp, color = theme.outline, textAlign = TextAlign.Center) }
+    }
+}
+
+/** 👗 クローゼット：その うさぎ の 服 を ならべて、おした 服 に きがえる */
+@Composable
+private fun Wardrobe(theme: KidTheme, id: String, onClose: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val name = RoomArt.BUNNIES.firstOrNull { it.first == id }?.second ?: ""
+    val cur = remember(RoomArt.version.intValue) { RoomArt.outfit(context, id) }
+    val list = remember(id) { RoomArt.OUTFITS.mapNotNull { o -> RoomArt.get(context, "bunny_$id$o.webp")?.let { o to it } } }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        RetroWindow(theme, Modifier.fillMaxWidth(0.92f).fillMaxHeight(0.9f), title = "👗 $name の おきがえ", titleColor = theme.titleBars[1 % theme.titleBars.size]) {
+            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                androidx.compose.foundation.lazy.grid.GridCells.Adaptive(120.dp), Modifier.fillMaxSize().padding(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(list.size) { i ->
+                    val (o, img) = list[i]
+                    val on = o == cur
+                    Box(
+                        Modifier.height(210.dp).clip(RoundedCornerShape(16.dp))
+                            .background(if (on) theme.titleBars[0] else Color.White.copy(alpha = 0.85f))
+                            .border(if (on) 4.dp else 2.dp, if (on) theme.accent else theme.outline.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
+                            .clickable { RoomArt.setOutfit(context, id, o); onClose() }
+                            .padding(6.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { androidx.compose.foundation.Image(img, null, Modifier.fillMaxSize()) }
+                }
+            }
+        }
     }
 }
