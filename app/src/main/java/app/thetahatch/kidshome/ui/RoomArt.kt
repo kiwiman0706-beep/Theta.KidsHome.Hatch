@@ -69,6 +69,47 @@ object RoomArt {
     }
     fun bunnyFile(c: Context, id: String) = "bunny_$id${outfit(c, id)}.webp"
 
+    /** 👟 こもの：くつ・くびかざり・かばん・あたま（0 = なし、1〜5）。うさぎ ごと に おぼえる */
+    val ACC_SLOTS = listOf("shoe" to "👟", "neck" to "📿", "bag" to "👜", "head" to "👑")
+    /** 385×700 の うさぎ の 絵 の 上 の いち：まんなか x・はば・y・y が した の はし か */
+    private class Anchor(val cx: Float, val w: Float, val y: Float, val bottom: Boolean)
+    private val ANCHORS = mapOf(
+        "shoe" to listOf(Anchor(193f, 128f, 682f, true), Anchor(193f, 128f, 682f, true), Anchor(193f, 120f, 682f, true), Anchor(193f, 128f, 682f, true), Anchor(193f, 124f, 682f, true)),
+        "neck" to listOf(Anchor(193f, 120f, 352f, false), Anchor(193f, 135f, 350f, false), Anchor(193f, 105f, 352f, false), Anchor(193f, 130f, 352f, false), Anchor(193f, 165f, 348f, false)),
+        "bag" to listOf(Anchor(332f, 92f, 440f, false), Anchor(332f, 82f, 440f, false), Anchor(332f, 96f, 440f, false), Anchor(332f, 88f, 440f, false), Anchor(332f, 92f, 440f, false)),
+        "head" to listOf(Anchor(193f, 140f, 180f, true), Anchor(193f, 115f, 185f, true), Anchor(193f, 175f, 185f, true), Anchor(193f, 145f, 185f, true), Anchor(252f, 85f, 190f, true)),
+    )
+    fun acc(c: Context, id: String, slot: String): Int = prefs(c).getInt("acc:$id:$slot", 0).coerceIn(0, 5)
+    fun setAcc(c: Context, id: String, slot: String, n: Int) { prefs(c).edit().putInt("acc:$id:$slot", n).apply(); version.value++ }
+    fun accArt(c: Context, slot: String, n: Int): ImageBitmap? = asset(c, "room/acc/$slot$n.webp")
+
+    private val dressedCache = android.util.LruCache<String, ImageBitmap>(8)
+
+    /** 服 と こもの を かさねた うさぎ の 絵 */
+    fun dressed(c: Context, id: String, outfitOverride: String? = null): ImageBitmap? {
+        val file = "bunny_$id${outfitOverride ?: outfit(c, id)}.webp"
+        val accs = ACC_SLOTS.map { (s, _) -> s to acc(c, id, s) }.filter { it.second > 0 }
+        if (accs.isEmpty()) return get(c, file)
+        val key = file + accs.joinToString("") { "${it.first}${it.second}" }
+        dressedCache.get(key)?.let { return it }
+        val bmp = runCatching {
+            c.assets.open("room/$file").use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inMutable = true }) }
+        }.getOrNull() ?: return get(c, file)
+        val cv = android.graphics.Canvas(bmp)
+        val k = bmp.width / 385f
+        val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG or android.graphics.Paint.ANTI_ALIAS_FLAG)
+        for ((slot, n) in accs) {
+            val a = ANCHORS[slot]?.getOrNull(n - 1) ?: continue
+            val src = runCatching { c.assets.open("room/acc/$slot$n.webp").use { BitmapFactory.decodeStream(it) } }.getOrNull() ?: continue
+            val h = a.w * src.height / src.width
+            val top = if (a.bottom) a.y - h else a.y
+            cv.drawBitmap(src, null, android.graphics.RectF((a.cx - a.w / 2) * k, top * k, (a.cx + a.w / 2) * k, (top + h) * k), paint)
+        }
+        val img = bmp.asImageBitmap()
+        dressedCache.put(key, img)
+        return img
+    }
+
     /** へや の 絵：key は 行事（newyear・christmas など）か 季節（spring・summerday・autumn・winter）。なければ かざり なし */
     fun background(theme: KidTheme, key: String? = null, night: Boolean = false): String {
         val c = if (theme.id == "cafe_pink") "pink" else "sora"

@@ -226,13 +226,13 @@ fun RoomView(
                 }
             }
             val dollGuide = remember(app.thetahatch.kidshome.data.DollPack.version, app.thetahatch.kidshome.data.DollPack.pack, profile.id) { app.thetahatch.kidshome.data.DollPack.guideOn(context, profile.id) }
-            val bunnyArt = if (cafe) remember(RoomArt.version.intValue, profile.id, theme.id) { RoomArt.get(context, RoomArt.bunnyFile(context, RoomArt.bunny(context, profile.id, theme))) } else null
+            val bunnyArt = if (cafe) remember(RoomArt.version.intValue, profile.id, theme.id) { RoomArt.dressed(context, RoomArt.bunny(context, profile.id, theme)) } else null
             var dressFor by RoomArt.dressFor
             if (bunnyArt != null) {
                 // 🐰 5 にん しまい：えらんだ 子 は まんなか に 大きく、ほか の 4 にん は へや の あちこち に
                 val main = RoomArt.bunny(context, profile.id, theme)
                 RoomArt.BUNNIES.filter { it.first != main }.forEachIndexed { i, (id, name) ->
-                    val art = remember(id, RoomArt.version.intValue) { RoomArt.get(context, RoomArt.bunnyFile(context, id)) }
+                    val art = remember(id, RoomArt.version.intValue) { RoomArt.dressed(context, id) }
                     if (art != null && i < SISTERS.size) SisterBunny(theme, SISTERS[i], name, art, u, playful, i, tintF) { dressFor = id }
                 }
                 BunnyMascot(theme, mascotLine, u, playful, bunnyArt, onMascot, tintF) { dressFor = main }
@@ -1043,30 +1043,71 @@ private fun Bubble(theme: KidTheme, line: String, cx: Float, bottom: Float, u: D
     }
 }
 
-/** 👗 クローゼット：その うさぎ の 服 を ならべて、おした 服 に きがえる */
+/** 👗 クローゼット：左 に いま の うさぎ、右 で 服 と こもの（くつ・くびかざり・かばん・あたま）を えらぶ */
 @Composable
 private fun Wardrobe(theme: KidTheme, id: String, onClose: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val name = RoomArt.BUNNIES.firstOrNull { it.first == id }?.second ?: ""
-    val cur = remember(RoomArt.version.intValue) { RoomArt.outfit(context, id) }
+    val ver = RoomArt.version.intValue
+    val cur = remember(ver) { RoomArt.outfit(context, id) }
+    val preview = remember(ver, id) { RoomArt.dressed(context, id) }
     val list = remember(id) { RoomArt.OUTFITS.mapNotNull { o -> RoomArt.get(context, "bunny_$id$o.webp")?.let { o to it } } }
+    var tab by remember { mutableStateOf("") }
+    val tabs = listOf("" to "👗") + RoomArt.ACC_SLOTS
     androidx.compose.ui.window.Dialog(onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
-        RetroWindow(theme, Modifier.fillMaxWidth(0.92f).fillMaxHeight(0.9f), title = "👗 $name の おきがえ", titleColor = theme.titleBars[1 % theme.titleBars.size]) {
-            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-                androidx.compose.foundation.lazy.grid.GridCells.Adaptive(120.dp), Modifier.fillMaxSize().padding(10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(list.size) { i ->
-                    val (o, img) = list[i]
-                    val on = o == cur
-                    Box(
-                        Modifier.height(210.dp).clip(RoundedCornerShape(16.dp))
-                            .background(if (on) theme.titleBars[0] else Color.White.copy(alpha = 0.85f))
-                            .border(if (on) 4.dp else 2.dp, if (on) theme.accent else theme.outline.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
-                            .clickable { RoomArt.setOutfit(context, id, o); onClose() }
-                            .padding(6.dp),
-                        contentAlignment = Alignment.Center,
-                    ) { androidx.compose.foundation.Image(img, null, Modifier.fillMaxSize()) }
+        RetroWindow(theme, Modifier.fillMaxWidth(0.94f).fillMaxHeight(0.92f), title = "👗 $name の おきがえ", titleColor = theme.titleBars[1 % theme.titleBars.size]) {
+            Row(Modifier.fillMaxSize().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(0.3f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        if (preview != null) androidx.compose.foundation.Image(preview, null, Modifier.fillMaxSize())
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        RetroButton("✨ おそろい", theme, color = theme.titleBars[2 % theme.titleBars.size], fontSize = 18) {
+                            val n = cur.takeLast(1).toIntOrNull() ?: (1..5).random()
+                            RoomArt.ACC_SLOTS.forEach { (s, _) -> RoomArt.setAcc(context, id, s, n) }
+                        }
+                        RetroButton("✔ できた", theme, fontSize = 18) { onClose() }
+                    }
+                }
+                Column(Modifier.weight(0.7f).fillMaxHeight()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        tabs.forEach { (t, e) ->
+                            val icon = if (t == "") null else RoomArt.accArt(context, t, if (t == "shoe" || t == "neck") 2 else 1)
+                            if (icon == null) RetroIconButton(e, theme, selected = tab == t, size = 60.dp) { tab = t }
+                            else Box(
+                                Modifier.size(60.dp).clip(RoundedCornerShape(18.dp))
+                                    .background(if (tab == t) theme.titleBars[0] else Color.White)
+                                    .border(if (tab == t) 4.dp else 2.dp, if (tab == t) theme.accent else theme.outline.copy(alpha = 0.6f), RoundedCornerShape(18.dp))
+                                    .clickable { tab = t }.padding(7.dp),
+                                contentAlignment = Alignment.Center,
+                            ) { androidx.compose.foundation.Image(icon, e, Modifier.fillMaxSize()) }
+                        }
+                    }
+                    androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
+                    val choices: List<Pair<Any, androidx.compose.ui.graphics.ImageBitmap?>> =
+                        if (tab == "") list
+                        else listOf<Pair<Any, androidx.compose.ui.graphics.ImageBitmap?>>(0 to null) + (1..5).map { it to RoomArt.accArt(context, tab, it) }
+                    val selKey: Any = if (tab == "") cur else RoomArt.acc(context, id, tab).also { ver }
+                    androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                        androidx.compose.foundation.lazy.grid.GridCells.Adaptive(if (tab == "") 110.dp else 130.dp), Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        items(choices.size) { i ->
+                            val (k, img) = choices[i]
+                            val on = k == selKey
+                            Box(
+                                Modifier.height(if (tab == "") 200.dp else 130.dp).clip(RoundedCornerShape(16.dp))
+                                    .background(if (on) theme.titleBars[0] else Color.White.copy(alpha = 0.85f))
+                                    .border(if (on) 4.dp else 2.dp, if (on) theme.accent else theme.outline.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
+                                    .clickable { if (tab == "") RoomArt.setOutfit(context, id, k as String) else RoomArt.setAcc(context, id, tab, k as Int) }
+                                    .padding(10.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (img != null) androidx.compose.foundation.Image(img, null, Modifier.fillMaxSize())
+                                else Text("なし", fontFamily = DotFont, fontSize = 24.sp, color = theme.outline)
+                            }
+                        }
+                    }
                 }
             }
         }
