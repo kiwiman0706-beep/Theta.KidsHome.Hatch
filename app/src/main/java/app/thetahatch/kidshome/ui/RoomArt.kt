@@ -58,7 +58,8 @@ object RoomArt {
     val version = androidx.compose.runtime.mutableIntStateOf(0)
 
     /** 👗 きがえ：ドレス（ふつう）→ ふだんぎ → しろい ワンピース。うさぎ ごと に おぼえる */
-    val OUTFITS = listOf("", "_d1", "_d2", "_d3", "_d4", "_d5", "_t1", "_t2", "_t3", "_t4", "_t5", "_casual", "_slip")
+    val OUTFITS = listOf("", "_d1", "_d2", "_d3", "_d4", "_d5", "_t1", "_t2", "_t3", "_t4", "_t5") +
+        (1..10).map { "_k$it" } + (1..10).map { "_c$it" } + listOf("_casual", "_slip")
     /** 👗 クローゼット を ひらいて いる うさぎ（null = とじて いる） */
     val dressFor = androidx.compose.runtime.mutableStateOf<String?>(null)
     fun setOutfit(c: Context, id: String, o: String) { prefs(c).edit().putString("outfit:$id", o).apply(); version.value++ }
@@ -69,8 +70,8 @@ object RoomArt {
     }
     fun bunnyFile(c: Context, id: String) = "bunny_$id${outfit(c, id)}.webp"
 
-    /** 👟 こもの：くつ・くびかざり・かばん・あたま（0 = なし、1〜5）。うさぎ ごと に おぼえる */
-    val ACC_SLOTS = listOf("shoe" to "👟", "neck" to "📿", "bag" to "👜", "head" to "👑")
+    /** 👟 こもの：くつ・くびかざり・かばん・あたま・て に もつ もの・はね（0 = なし、1〜5）。うさぎ ごと に おぼえる */
+    val ACC_SLOTS = listOf("shoe" to "👟", "neck" to "📿", "bag" to "👜", "head" to "👑", "hand" to "🪄", "wing" to "🦋")
     /** 385×700 の うさぎ の 絵 の 上 の いち：まんなか x・はば・y・y が した の はし か */
     private class Anchor(val cx: Float, val w: Float, val y: Float, val bottom: Boolean)
     private val ANCHORS = mapOf(
@@ -78,6 +79,8 @@ object RoomArt {
         "neck" to listOf(Anchor(193f, 120f, 352f, false), Anchor(193f, 135f, 350f, false), Anchor(193f, 105f, 352f, false), Anchor(193f, 130f, 352f, false), Anchor(193f, 165f, 348f, false)),
         "bag" to listOf(Anchor(332f, 92f, 440f, false), Anchor(332f, 82f, 440f, false), Anchor(332f, 96f, 440f, false), Anchor(332f, 88f, 440f, false), Anchor(332f, 92f, 440f, false)),
         "head" to listOf(Anchor(193f, 140f, 180f, true), Anchor(193f, 115f, 185f, true), Anchor(193f, 175f, 185f, true), Anchor(193f, 145f, 185f, true), Anchor(252f, 85f, 190f, true)),
+        "hand" to listOf(Anchor(50f, 82f, 505f, true), Anchor(60f, 120f, 495f, true), Anchor(55f, 92f, 505f, true), Anchor(50f, 72f, 510f, true), Anchor(50f, 72f, 510f, true)),
+        "wing" to listOf(Anchor(193f, 384f, 240f, false), Anchor(193f, 370f, 235f, false), Anchor(193f, 384f, 240f, false), Anchor(193f, 384f, 240f, false), Anchor(193f, 384f, 240f, false)),
     )
     fun acc(c: Context, id: String, slot: String): Int = prefs(c).getInt("acc:$id:$slot", 0).coerceIn(0, 5)
     fun setAcc(c: Context, id: String, slot: String, n: Int) { prefs(c).edit().putInt("acc:$id:$slot", n).apply(); version.value++ }
@@ -92,13 +95,15 @@ object RoomArt {
         if (accs.isEmpty()) return get(c, file)
         val key = file + accs.joinToString("") { "${it.first}${it.second}" }
         dressedCache.get(key)?.let { return it }
-        val bmp = runCatching {
-            c.assets.open("room/$file").use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inMutable = true }) }
-        }.getOrNull() ?: return get(c, file)
+        val body = runCatching { c.assets.open("room/$file").use { BitmapFactory.decodeStream(it) } }.getOrNull() ?: return get(c, file)
+        val bmp = android.graphics.Bitmap.createBitmap(body.width, body.height, android.graphics.Bitmap.Config.ARGB_8888)
         val cv = android.graphics.Canvas(bmp)
         val k = bmp.width / 385f
         val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG or android.graphics.Paint.ANTI_ALIAS_FLAG)
-        for ((slot, n) in accs) {
+        // はね は うさぎ の うしろ、ほか は まえ
+        val order = accs.filter { it.first == "wing" } + listOf("" to 0) + accs.filter { it.first != "wing" }
+        for ((slot, n) in order) {
+            if (slot == "") { cv.drawBitmap(body, 0f, 0f, paint); continue }
             val a = ANCHORS[slot]?.getOrNull(n - 1) ?: continue
             val src = runCatching { c.assets.open("room/acc/$slot$n.webp").use { BitmapFactory.decodeStream(it) } }.getOrNull() ?: continue
             val h = a.w * src.height / src.width

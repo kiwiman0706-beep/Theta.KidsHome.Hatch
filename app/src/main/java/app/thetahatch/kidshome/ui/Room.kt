@@ -1063,7 +1063,7 @@ private fun Wardrobe(theme: KidTheme, id: String, onClose: () -> Unit) {
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         RetroButton("✨ おそろい", theme, color = theme.titleBars[2 % theme.titleBars.size], fontSize = 18) {
-                            val n = cur.takeLast(1).toIntOrNull() ?: (1..5).random()
+                            val n = Regex("\\d+$").find(cur)?.value?.toIntOrNull()?.takeIf { it in 1..5 } ?: (1..5).random()
                             RoomArt.ACC_SLOTS.forEach { (s, _) -> RoomArt.setAcc(context, id, s, n) }
                         }
                         RetroButton("✔ できた", theme, fontSize = 18) { onClose() }
@@ -1072,7 +1072,7 @@ private fun Wardrobe(theme: KidTheme, id: String, onClose: () -> Unit) {
                 Column(Modifier.weight(0.7f).fillMaxHeight()) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         tabs.forEach { (t, e) ->
-                            val icon = if (t == "") null else RoomArt.accArt(context, t, if (t == "shoe" || t == "neck") 2 else 1)
+                            val icon = if (t == "") null else RoomArt.accArt(context, t, when (t) { "shoe", "neck", "wing" -> 2; "hand" -> 3; else -> 1 })
                             if (icon == null) RetroIconButton(e, theme, selected = tab == t, size = 60.dp) { tab = t }
                             else Box(
                                 Modifier.size(60.dp).clip(RoundedCornerShape(18.dp))
