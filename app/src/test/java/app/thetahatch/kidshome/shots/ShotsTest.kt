@@ -54,7 +54,7 @@ class ShotsTest {
         }.onFailure { System.err.println("shot clock: $it") }
         // 👗 クローゼット
         runCatching {
-            rule.runOnUiThread { listOf("shoe", "neck", "bag", "head", "hand", "wing").forEach { app.thetahatch.kidshome.ui.RoomArt.setAcc(rule.activity, "moka", it, 2) } }
+            rule.runOnUiThread { listOf("shoe", "neck", "bag", "head", "hand", "wing").forEach { app.thetahatch.kidshome.ui.RoomArt.setAcc(rule.activity, "moka", it, 2) }; app.thetahatch.kidshome.ui.RoomArt.setColor(rule.activity, "moka", 7) }
             rule.runOnUiThread { app.thetahatch.kidshome.ui.RoomArt.dressFor.value = "moka" }
             shot("01_home_wardrobe")
             rule.runOnUiThread { app.thetahatch.kidshome.ui.RoomArt.dressFor.value = null }

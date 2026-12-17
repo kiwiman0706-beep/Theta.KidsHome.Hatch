@@ -89,13 +89,47 @@ object RoomArt {
     private val dressedCache = android.util.LruCache<String, ImageBitmap>(8)
 
     /** 服 と こもの を かさねた うさぎ の 絵 */
+    /** 🎨 服 の いろ：0 = もと の いろ。うさぎ と 服 ごと に おぼえる（色相、0 は つかわない） */
+    val COLORS = listOf(0f, 345f, 5f, 28f, 50f, 135f, 195f, 222f, 275f)
+    fun color(c: Context, id: String, o: String = outfit(c, id)): Int = prefs(c).getInt("col:$id$o", 0).coerceIn(0, COLORS.size - 1)
+    fun setColor(c: Context, id: String, n: Int) { prefs(c).edit().putInt("col:$id${outfit(c, id)}", n).apply(); version.value++ }
+
+    /** 服 の ところ（room/mask の 白 い ところ）だけ 色 を かえる */
+    private fun recolor(c: Context, file: String, body: android.graphics.Bitmap, hue: Float): android.graphics.Bitmap {
+        val mask = runCatching { c.assets.open("room/mask/$file").use { BitmapFactory.decodeStream(it) } }.getOrNull() ?: return body
+        val w = body.width; val h = body.height
+        val px = IntArray(w * h); body.getPixels(px, 0, w, 0, 0, w, h)
+        val m = if (mask.width == w && mask.height == h) mask else android.graphics.Bitmap.createScaledBitmap(mask, w, h, true)
+        val mp = IntArray(w * h); m.getPixels(mp, 0, w, 0, 0, w, h)
+        val hh = hue / 60f; val sector = hh.toInt() % 6; val f = hh - hh.toInt()
+        for (i in px.indices) {
+            val k = (mp[i] shr 8 and 0xFF) / 255f
+            if (k <= 0.01f) continue
+            val p = px[i]
+            val r = (p shr 16 and 0xFF) / 255f; val g = (p shr 8 and 0xFF) / 255f; val b = (p and 0xFF) / 255f
+            val v = maxOf(r, g, b); val mn = minOf(r, g, b)
+            val s = if (v > 0f) (v - mn) / v else 0f
+            val s2 = (0.22f + 0.6f * s).coerceAtMost(0.85f)
+            val pp = v * (1 - s2); val q = v * (1 - s2 * f); val t = v * (1 - s2 * (1 - f))
+            val (nr, ng, nb) = when (sector) { 0 -> Triple(v, t, pp); 1 -> Triple(q, v, pp); 2 -> Triple(pp, v, t); 3 -> Triple(pp, q, v); 4 -> Triple(t, pp, v); else -> Triple(v, pp, q) }
+            fun mix(a: Float, z: Float) = ((a * (1 - k) + z * k) * 255f + 0.5f).toInt().coerceIn(0, 255)
+            px[i] = (p and 0xFF000000.toInt()) or (mix(r, nr) shl 16) or (mix(g, ng) shl 8) or mix(b, nb)
+        }
+        val out = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        out.setPixels(px, 0, w, 0, 0, w, h)
+        return out
+    }
+
     fun dressed(c: Context, id: String, outfitOverride: String? = null): ImageBitmap? {
-        val file = "bunny_$id${outfitOverride ?: outfit(c, id)}.webp"
+        val o = outfitOverride ?: outfit(c, id)
+        val file = "bunny_$id$o.webp"
         val accs = ACC_SLOTS.map { (s, _) -> s to acc(c, id, s) }.filter { it.second > 0 }
-        if (accs.isEmpty()) return get(c, file)
-        val key = file + accs.joinToString("") { "${it.first}${it.second}" }
+        val col = color(c, id, o)
+        if (accs.isEmpty() && col == 0) return get(c, file)
+        val key = file + col + accs.joinToString("") { "${it.first}${it.second}" }
         dressedCache.get(key)?.let { return it }
-        val body = runCatching { c.assets.open("room/$file").use { BitmapFactory.decodeStream(it) } }.getOrNull() ?: return get(c, file)
+        val body0 = runCatching { c.assets.open("room/$file").use { BitmapFactory.decodeStream(it) } }.getOrNull() ?: return get(c, file)
+        val body = if (col > 0) recolor(c, file, body0, COLORS[col]) else body0
         val bmp = android.graphics.Bitmap.createBitmap(body.width, body.height, android.graphics.Bitmap.Config.ARGB_8888)
         val cv = android.graphics.Canvas(bmp)
         val k = bmp.width / 385f

@@ -58,6 +58,15 @@ Output the same size and aspect ratio (3:4) as the input image.
 - 帽子 や 大きな スカート で はみだす の は OK（こちら で 切りぬく）
 - 絵本 や キャラクター の 服 を まねる のは さける（オリジナル に）
 
+## 服 や 小物 の シート を つくる とき
+
+服 だけ の 絵（シート）を わたす とき の コツ。色 かえ の ところ は こちら で 自動 で わける ので、特別 な 色 で ぬって もらう ひつよう は ない。
+
+- 背景 は **まっしろ か 無地 の 1 色**（透明 PNG に しない。ふち に ゴミ が のこりやすい）
+- **5 れつ × 2 だん** など マス に ならべ、となり と かさならない よう に すきま を あける
+- 白い 服 は ふち の 線 を はっきり（白い うさぎ と まざらない よう に）
+- プロンプト の れい：`A sheet of 10 separate children's outfits for a small bunny doll, laid flat, front view, arranged in a 5x2 grid with generous spacing, on a plain solid white background, soft watercolor picture-book style with delicate sepia pencil outlines, no text, no characters.`
+
 ## できたら
 
 ファイル名 を `<なまえ>_<服>.png`（れい：`milk_yukata.png`）に して Claude に わたす。

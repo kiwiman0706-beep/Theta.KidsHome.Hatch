@@ -1084,6 +1084,26 @@ private fun Wardrobe(theme: KidTheme, id: String, onClose: () -> Unit) {
                         }
                     }
                     androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
+                    if (tab == "") {
+                        // 🎨 いま の 服 の いろ
+                        val curCol = remember(ver) { RoomArt.color(context, id) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            EmojiIcon("🎨", 34.dp)
+                            RoomArt.COLORS.forEachIndexed { i, h ->
+                                val on = i == curCol
+                                Box(
+                                    Modifier.size(44.dp).clip(CircleShape)
+                                        .background(
+                                            if (i == 0) androidx.compose.ui.graphics.Brush.sweepGradient(listOf(Color(0xFFF7A8C4), Color(0xFFF9E08B), Color(0xFFA8E0C0), Color(0xFFA8C8F0), Color(0xFFD0B0F0), Color(0xFFF7A8C4)))
+                                            else androidx.compose.ui.graphics.SolidColor(Color.hsv(h, 0.45f, 0.95f)),
+                                        )
+                                        .border(if (on) 4.dp else 2.dp, if (on) theme.accent else theme.outline.copy(alpha = 0.5f), CircleShape)
+                                        .clickable { RoomArt.setColor(context, id, i) },
+                                )
+                            }
+                        }
+                        androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
+                    }
                     val choices: List<Pair<Any, androidx.compose.ui.graphics.ImageBitmap?>> =
                         if (tab == "") list
                         else listOf<Pair<Any, androidx.compose.ui.graphics.ImageBitmap?>>(0 to null) + (1..5).map { it to RoomArt.accArt(context, tab, it) }
