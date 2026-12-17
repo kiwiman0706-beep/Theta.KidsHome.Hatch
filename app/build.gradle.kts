@@ -15,8 +15,8 @@ android {
         applicationId = "app.thetahatch.kidshome"
         minSdk = 29
         targetSdk = 35
-        versionCode = 137
-        versionName = "1.0.37"
+        versionCode = 138
+        versionName = "1.0.38"
     }
 
     signingConfigs {

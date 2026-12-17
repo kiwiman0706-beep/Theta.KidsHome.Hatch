@@ -120,13 +120,24 @@ object RoomArt {
         return out
     }
 
+    /** 😊 かお：め と くち（0 = いつも の ウインク と べろ、1〜6 = にこにこ・わらう・びっくり・ぷんぷん・ねむい・ハート） */
+    const val FACE_N = 6
+    /** クローゼット を ひらいた とき の タブ（テスト 用） */
+    var wardrobeTab = ""
+    fun face(c: Context, id: String, part: String): Int = prefs(c).getInt("face:$id:$part", 0).coerceIn(0, FACE_N)
+    fun setFace(c: Context, id: String, part: String, n: Int) { prefs(c).edit().putInt("face:$id:$part", n).apply(); version.value++ }
+    fun faceArt(c: Context, id: String, part: String, n: Int): ImageBitmap? = asset(c, "room/face/${id}_$part$n.webp")
+    private fun faceOffset(c: Context, id: String, part: String): Pair<Float, Float> =
+        runCatching { c.assets.open("room/face/${id}_$part.txt").bufferedReader().readText().trim().split(" ").let { it[0].toFloat() to it[1].toFloat() } }.getOrDefault(0f to 0f)
+
     fun dressed(c: Context, id: String, outfitOverride: String? = null): ImageBitmap? {
         val o = outfitOverride ?: outfit(c, id)
         val file = "bunny_$id$o.webp"
         val accs = ACC_SLOTS.map { (s, _) -> s to acc(c, id, s) }.filter { it.second > 0 }
         val col = color(c, id, o)
-        if (accs.isEmpty() && col == 0) return get(c, file)
-        val key = file + col + accs.joinToString("") { "${it.first}${it.second}" }
+        val faces = listOf("eye", "mouth").map { it to face(c, id, it) }.filter { it.second > 0 }
+        if (accs.isEmpty() && col == 0 && faces.isEmpty()) return get(c, file)
+        val key = file + col + (accs + faces).joinToString("") { "${it.first}${it.second}" }
         dressedCache.get(key)?.let { return it }
         val body0 = runCatching { c.assets.open("room/$file").use { BitmapFactory.decodeStream(it) } }.getOrNull() ?: return get(c, file)
         val body = if (col > 0) recolor(c, file, body0, COLORS[col]) else body0
@@ -137,7 +148,15 @@ object RoomArt {
         // はね は うさぎ の うしろ、ほか は まえ
         val order = accs.filter { it.first == "wing" } + listOf("" to 0) + accs.filter { it.first != "wing" }
         for ((slot, n) in order) {
-            if (slot == "") { cv.drawBitmap(body, 0f, 0f, paint); continue }
+            if (slot == "") {
+                cv.drawBitmap(body, 0f, 0f, paint)
+                for ((part, fn) in faces) {
+                    val src = runCatching { c.assets.open("room/face/${id}_$part$fn.webp").use { BitmapFactory.decodeStream(it) } }.getOrNull() ?: continue
+                    val (ox, oy) = faceOffset(c, id, part)
+                    cv.drawBitmap(src, null, android.graphics.RectF(ox * k, oy * k, (ox + src.width) * k, (oy + src.height) * k), paint)
+                }
+                continue
+            }
             val a = ANCHORS[slot]?.getOrNull(n - 1) ?: continue
             val src = runCatching { c.assets.open("room/acc/$slot$n.webp").use { BitmapFactory.decodeStream(it) } }.getOrNull() ?: continue
             val h = a.w * src.height / src.width

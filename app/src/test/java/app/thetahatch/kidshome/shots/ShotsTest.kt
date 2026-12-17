@@ -54,10 +54,14 @@ class ShotsTest {
         }.onFailure { System.err.println("shot clock: $it") }
         // 👗 クローゼット
         runCatching {
-            rule.runOnUiThread { listOf("shoe", "neck", "bag", "head", "hand", "wing").forEach { app.thetahatch.kidshome.ui.RoomArt.setAcc(rule.activity, "moka", it, 2) }; app.thetahatch.kidshome.ui.RoomArt.setColor(rule.activity, "moka", 7) }
+            rule.runOnUiThread { listOf("shoe", "neck", "bag", "head", "hand", "wing").forEach { app.thetahatch.kidshome.ui.RoomArt.setAcc(rule.activity, "moka", it, 2) }; app.thetahatch.kidshome.ui.RoomArt.setColor(rule.activity, "moka", 7); app.thetahatch.kidshome.ui.RoomArt.setFace(rule.activity, "moka", "eye", 6); app.thetahatch.kidshome.ui.RoomArt.setFace(rule.activity, "moka", "mouth", 2) }
             rule.runOnUiThread { app.thetahatch.kidshome.ui.RoomArt.dressFor.value = "moka" }
             shot("01_home_wardrobe")
-            rule.runOnUiThread { app.thetahatch.kidshome.ui.RoomArt.dressFor.value = null }
+            rule.runOnUiThread { app.thetahatch.kidshome.ui.RoomArt.dressFor.value = null; app.thetahatch.kidshome.ui.RoomArt.wardrobeTab = "face" }
+            rule.waitForIdle()
+            rule.runOnUiThread { app.thetahatch.kidshome.ui.RoomArt.dressFor.value = "moka" }
+            shot("01_home_wardrobe_face")
+            rule.runOnUiThread { app.thetahatch.kidshome.ui.RoomArt.dressFor.value = null; app.thetahatch.kidshome.ui.RoomArt.wardrobeTab = "" }
         }.onFailure { System.err.println("shot wardrobe: $it") }
         // いもうと（ピンク）の へや
         runCatching {

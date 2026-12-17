@@ -1052,8 +1052,8 @@ private fun Wardrobe(theme: KidTheme, id: String, onClose: () -> Unit) {
     val cur = remember(ver) { RoomArt.outfit(context, id) }
     val preview = remember(ver, id) { RoomArt.dressed(context, id) }
     val list = remember(id) { RoomArt.OUTFITS.mapNotNull { o -> RoomArt.get(context, "bunny_$id$o.webp")?.let { o to it } } }
-    var tab by remember { mutableStateOf("") }
-    val tabs = listOf("" to "👗") + RoomArt.ACC_SLOTS
+    var tab by remember { mutableStateOf(RoomArt.wardrobeTab) }
+    val tabs = listOf("" to "👗", "face" to "😊") + RoomArt.ACC_SLOTS
     androidx.compose.ui.window.Dialog(onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         RetroWindow(theme, Modifier.fillMaxWidth(0.94f).fillMaxHeight(0.92f), title = "👗 $name の おきがえ", titleColor = theme.titleBars[1 % theme.titleBars.size]) {
             Row(Modifier.fillMaxSize().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1104,6 +1104,31 @@ private fun Wardrobe(theme: KidTheme, id: String, onClose: () -> Unit) {
                         }
                         androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
                     }
+                    if (tab == "face") {
+                        // 😊 かお：め と くち を べつべつ に えらぶ（0 = いつも の かお）
+                        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                            androidx.compose.foundation.lazy.grid.GridCells.Adaptive(150.dp), Modifier.fillMaxSize(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            for (part in listOf("eye", "mouth")) {
+                                item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                                    Text(if (part == "eye") "👀 め" else "👄 くち", fontFamily = DotFont, fontSize = 22.sp, color = theme.outline)
+                                }
+                                items(RoomArt.FACE_N + 1) { n ->
+                                    val on = n == RoomArt.face(context, id, part).also { ver }
+                                    val img = remember(id, part, n) { RoomArt.faceArt(context, id, part, n) }
+                                    Box(
+                                        Modifier.height(if (part == "eye") 96.dp else 110.dp).clip(RoundedCornerShape(16.dp))
+                                            .background(if (on) theme.titleBars[0] else Color.White.copy(alpha = 0.85f))
+                                            .border(if (on) 4.dp else 2.dp, if (on) theme.accent else theme.outline.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
+                                            .clickable { RoomArt.setFace(context, id, part, n) }
+                                            .padding(6.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) { if (img != null) androidx.compose.foundation.Image(img, null, Modifier.fillMaxSize()) }
+                                }
+                            }
+                        }
+                    } else {
                     val choices: List<Pair<Any, androidx.compose.ui.graphics.ImageBitmap?>> =
                         if (tab == "") list
                         else listOf<Pair<Any, androidx.compose.ui.graphics.ImageBitmap?>>(0 to null) + (1..5).map { it to RoomArt.accArt(context, tab, it) }
@@ -1127,6 +1152,7 @@ private fun Wardrobe(theme: KidTheme, id: String, onClose: () -> Unit) {
                                 else Text("なし", fontFamily = DotFont, fontSize = 24.sp, color = theme.outline)
                             }
                         }
+                    }
                     }
                 }
             }
