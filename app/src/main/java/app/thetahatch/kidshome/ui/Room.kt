@@ -1051,7 +1051,6 @@ private fun Wardrobe(theme: KidTheme, id: String, onClose: () -> Unit) {
     val ver = RoomArt.version.intValue
     val cur = remember(ver) { RoomArt.outfit(context, id) }
     val preview = remember(ver, id) { RoomArt.dressed(context, id) }
-    val list = remember(id) { RoomArt.OUTFITS.mapNotNull { o -> RoomArt.get(context, "bunny_$id$o.webp")?.let { o to it } } }
     var tab by remember { mutableStateOf(RoomArt.wardrobeTab) }
     val tabs = listOf("" to "👗", "face" to "😊") + RoomArt.ACC_SLOTS
     androidx.compose.ui.window.Dialog(onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
@@ -1063,8 +1062,12 @@ private fun Wardrobe(theme: KidTheme, id: String, onClose: () -> Unit) {
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         RetroButton("✨ おそろい", theme, color = theme.titleBars[2 % theme.titleBars.size], fontSize = 18) {
-                            val n = Regex("\\d+$").find(cur)?.value?.toIntOrNull()?.takeIf { it in 1..5 } ?: (1..5).random()
-                            RoomArt.ACC_SLOTS.forEach { (s, _) -> RoomArt.setAcc(context, id, s, n) }
+                            val set = RoomArt.SETS[cur]
+                            if (set != null) RoomArt.ACC_SLOTS.forEach { (s, _) -> RoomArt.setAcc(context, id, s, set[s] ?: 0) }
+                            else {
+                                val n = Regex("\\d+$").find(cur)?.value?.toIntOrNull()?.takeIf { it in 1..5 } ?: (1..5).random()
+                                RoomArt.ACC_SLOTS.forEach { (s, _) -> RoomArt.setAcc(context, id, s, n) }
+                            }
                         }
                         RetroButton("✔ できた", theme, fontSize = 18) { onClose() }
                     }
@@ -1128,11 +1131,36 @@ private fun Wardrobe(theme: KidTheme, id: String, onClose: () -> Unit) {
                                 }
                             }
                         }
+                    } else if (tab == "") {
+                        // 👗 服：なかま ごと に ならべる（絵 は 小さい もの を 見える ところ だけ）
+                        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                            androidx.compose.foundation.lazy.grid.GridCells.Adaptive(110.dp), Modifier.fillMaxSize(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            for ((label, outs) in RoomArt.OUTFIT_GROUPS) {
+                                val have = outs.filter { o -> runCatching { context.assets.open("room/bunny_$id$o.webp").close(); true }.getOrDefault(false) }
+                                if (have.isEmpty()) continue
+                                item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                                    Text(label, fontFamily = DotFont, fontSize = 22.sp, color = theme.outline, modifier = Modifier.padding(top = 6.dp))
+                                }
+                                items(have.size) { i ->
+                                    val o = have[i]
+                                    val on = o == cur
+                                    val img = remember(id, o) { RoomArt.thumb(context, "bunny_$id$o.webp") }
+                                    Box(
+                                        Modifier.height(200.dp).clip(RoundedCornerShape(16.dp))
+                                            .background(if (on) theme.titleBars[0] else Color.White.copy(alpha = 0.85f))
+                                            .border(if (on) 4.dp else 2.dp, if (on) theme.accent else theme.outline.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
+                                            .clickable { RoomArt.setOutfit(context, id, o) }
+                                            .padding(10.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) { if (img != null) androidx.compose.foundation.Image(img, null, Modifier.fillMaxSize()) }
+                                }
+                            }
+                        }
                     } else {
-                    val choices: List<Pair<Any, androidx.compose.ui.graphics.ImageBitmap?>> =
-                        if (tab == "") list
-                        else listOf<Pair<Any, androidx.compose.ui.graphics.ImageBitmap?>>(0 to null) + (1..5).map { it to RoomArt.accArt(context, tab, it) }
-                    val selKey: Any = if (tab == "") cur else RoomArt.acc(context, id, tab).also { ver }
+                    val choices: List<Pair<Any, androidx.compose.ui.graphics.ImageBitmap?>> = listOf<Pair<Any, androidx.compose.ui.graphics.ImageBitmap?>>(0 to null) + (1..RoomArt.accCount(tab)).map { it to RoomArt.accArt(context, tab, it) }
+                    val selKey: Any = RoomArt.acc(context, id, tab).also { ver }
                     androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
                         androidx.compose.foundation.lazy.grid.GridCells.Adaptive(if (tab == "") 110.dp else 130.dp), Modifier.fillMaxSize(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),

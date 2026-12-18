@@ -58,8 +58,26 @@ object RoomArt {
     val version = androidx.compose.runtime.mutableIntStateOf(0)
 
     /** 👗 きがえ：ドレス（ふつう）→ ふだんぎ → しろい ワンピース。うさぎ ごと に おぼえる */
-    val OUTFITS = listOf("", "_d1", "_d2", "_d3", "_d4", "_d5", "_t1", "_t2", "_t3", "_t4", "_t5") +
-        (1..10).map { "_k$it" } + (1..10).map { "_c$it" } + listOf("_casual", "_slip")
+    val OUTFIT_GROUPS = listOf(
+        "👗 ドレス" to listOf("", "_d1", "_d2", "_d3", "_d4", "_d5"),
+        "👕 ふだんぎ" to listOf("_t1", "_t2", "_t3", "_t4", "_t5") + (1..10).map { "_c$it" } + listOf("_casual", "_slip"),
+        "🎭 なりきり" to (1..10).map { "_k$it" } + (1..10).map { "_j$it" },
+        "🌏 せかい の ふく" to (1..20).map { "_w$it" },
+        "⚽ スポーツ" to (1..10).map { "_s$it" },
+    )
+    val OUTFITS = OUTFIT_GROUPS.flatMap { it.second }
+    /** おそろい：スポーツ の 服 に あう 小物（ない ところ は なし） */
+    val SETS = mapOf(
+        "_s1" to mapOf("hand" to 6, "shoe" to 13, "neck" to 6), "_s2" to mapOf("hand" to 7, "shoe" to 13), "_s3" to mapOf("hand" to 8, "shoe" to 8),
+        "_s4" to mapOf("hand" to 9, "shoe" to 8), "_s5" to mapOf("hand" to 10, "shoe" to 13), "_s6" to mapOf("neck" to 6),
+        "_s7" to mapOf("shoe" to 16, "neck" to 6), "_s8" to mapOf("head" to 6, "shoe" to 14), "_s9" to mapOf("head" to 7, "shoe" to 11), "_s10" to mapOf("head" to 8, "shoe" to 8),
+        "_c8" to mapOf("shoe" to 10), "_c9" to mapOf("shoe" to 9), "_j8" to mapOf("shoe" to 9), "_j7" to mapOf("wing" to 4), "_k2" to mapOf("shoe" to 12),
+    )
+    private val thumbCache = android.util.LruCache<String, ImageBitmap>(48)
+    /** クローゼット の 小さい 絵（1/3） */
+    fun thumb(c: Context, name: String): ImageBitmap? = thumbCache.get(name) ?: runCatching {
+        c.assets.open("room/$name").use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = 3 })?.asImageBitmap() }
+    }.getOrNull()?.also { thumbCache.put(name, it) }
     /** 👗 クローゼット を ひらいて いる うさぎ（null = とじて いる） */
     val dressFor = androidx.compose.runtime.mutableStateOf<String?>(null)
     fun setOutfit(c: Context, id: String, o: String) { prefs(c).edit().putString("outfit:$id", o).apply(); version.value++ }
@@ -75,14 +93,15 @@ object RoomArt {
     /** 385×700 の うさぎ の 絵 の 上 の いち：まんなか x・はば・y・y が した の はし か */
     private class Anchor(val cx: Float, val w: Float, val y: Float, val bottom: Boolean)
     private val ANCHORS = mapOf(
-        "shoe" to listOf(Anchor(193f, 128f, 682f, true), Anchor(193f, 128f, 682f, true), Anchor(193f, 120f, 682f, true), Anchor(193f, 128f, 682f, true), Anchor(193f, 124f, 682f, true)),
-        "neck" to listOf(Anchor(193f, 120f, 352f, false), Anchor(193f, 135f, 350f, false), Anchor(193f, 105f, 352f, false), Anchor(193f, 130f, 352f, false), Anchor(193f, 165f, 348f, false)),
+        "shoe" to listOf(Anchor(193f, 128f, 682f, true), Anchor(193f, 128f, 682f, true), Anchor(193f, 120f, 682f, true), Anchor(193f, 128f, 682f, true), Anchor(193f, 124f, 682f, true), Anchor(193f, 128f, 682f, true), Anchor(193f, 128f, 684f, true), Anchor(193f, 128f, 682f, true), Anchor(193f, 128f, 686f, true), Anchor(193f, 132f, 684f, true), Anchor(193f, 128f, 684f, true), Anchor(193f, 124f, 682f, true), Anchor(193f, 128f, 684f, true), Anchor(193f, 132f, 684f, true), Anchor(193f, 124f, 682f, true), Anchor(193f, 138f, 694f, true)),
+        "neck" to listOf(Anchor(193f, 120f, 352f, false), Anchor(193f, 135f, 350f, false), Anchor(193f, 105f, 352f, false), Anchor(193f, 130f, 352f, false), Anchor(193f, 165f, 348f, false), Anchor(193f, 64f, 352f, false)),
         "bag" to listOf(Anchor(332f, 92f, 440f, false), Anchor(332f, 82f, 440f, false), Anchor(332f, 96f, 440f, false), Anchor(332f, 88f, 440f, false), Anchor(332f, 92f, 440f, false)),
-        "head" to listOf(Anchor(193f, 140f, 180f, true), Anchor(193f, 115f, 185f, true), Anchor(193f, 175f, 185f, true), Anchor(193f, 145f, 185f, true), Anchor(252f, 85f, 190f, true)),
-        "hand" to listOf(Anchor(50f, 82f, 505f, true), Anchor(60f, 120f, 495f, true), Anchor(55f, 92f, 505f, true), Anchor(50f, 72f, 510f, true), Anchor(50f, 72f, 510f, true)),
+        "head" to listOf(Anchor(193f, 140f, 180f, true), Anchor(193f, 115f, 185f, true), Anchor(193f, 175f, 185f, true), Anchor(193f, 145f, 185f, true), Anchor(252f, 85f, 190f, true), Anchor(193f, 165f, 232f, true), Anchor(193f, 178f, 212f, true), Anchor(193f, 190f, 208f, true)),
+        "hand" to listOf(Anchor(50f, 82f, 505f, true), Anchor(60f, 120f, 495f, true), Anchor(55f, 92f, 505f, true), Anchor(50f, 72f, 510f, true), Anchor(50f, 72f, 510f, true), Anchor(48f, 82f, 510f, true), Anchor(50f, 92f, 510f, true), Anchor(48f, 84f, 510f, true), Anchor(50f, 92f, 515f, true), Anchor(52f, 96f, 505f, true)),
         "wing" to listOf(Anchor(193f, 384f, 240f, false), Anchor(193f, 370f, 235f, false), Anchor(193f, 384f, 240f, false), Anchor(193f, 384f, 240f, false), Anchor(193f, 384f, 240f, false)),
     )
-    fun acc(c: Context, id: String, slot: String): Int = prefs(c).getInt("acc:$id:$slot", 0).coerceIn(0, 5)
+    fun acc(c: Context, id: String, slot: String): Int = prefs(c).getInt("acc:$id:$slot", 0).coerceIn(0, accCount(slot))
+    fun accCount(slot: String): Int = ANCHORS[slot]?.size ?: 0
     fun setAcc(c: Context, id: String, slot: String, n: Int) { prefs(c).edit().putInt("acc:$id:$slot", n).apply(); version.value++ }
     fun accArt(c: Context, slot: String, n: Int): ImageBitmap? = asset(c, "room/acc/$slot$n.webp")
 
