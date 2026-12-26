@@ -297,7 +297,7 @@ fun BunnyPicker(profileId: String, theme: KidTheme) {
     Text("へや に いる うさぎ", fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         RoomArt.BUNNIES.forEach { (id, name) ->
-            val img = remember(id) { RoomArt.get(context, "bunny_$id.webp") }
+            val img = remember(id, RoomArt.version.intValue) { RoomArt.dressed(context, id) }
             Column(
                 Modifier.clip(RoundedCornerShape(16.dp)).background(if (id == cur) theme.titleBars[0] else Color.White)
                     .border(if (id == cur) 3.dp else 1.dp, if (id == cur) theme.accent else Color(0x22000000), RoundedCornerShape(16.dp))

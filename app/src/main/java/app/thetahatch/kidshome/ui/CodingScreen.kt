@@ -178,7 +178,13 @@ fun CodingScreen(onBack: () -> Unit) {
                         }
                     }
                     Box(Modifier.offset(cell * ax, cell * ay).size(cell), contentAlignment = Alignment.Center) {
-                        Text(if (bumped != null) "😵" else if (result == Coding.Outcome.GOAL) "🥳" else "🤖", fontSize = (cell.value * 0.62f).sp)
+                        // カフェ の とき は じぶん の うさぎ（おきがえ した すがた）が あるく
+                        val me = if (theme.cafe) androidx.compose.runtime.remember(RoomArt.version.intValue) { RoomArt.dressed(context, RoomArt.bunny(context, config.currentProfile.id, theme)) } else null
+                        if (me != null) {
+                            androidx.compose.foundation.Image(me, null, Modifier.size(cell * 0.95f))
+                            if (bumped != null) Text("😵", fontSize = (cell.value * 0.3f).sp, modifier = Modifier.align(Alignment.TopStart))
+                            else if (result == Coding.Outcome.GOAL) Text("🎉", fontSize = (cell.value * 0.3f).sp, modifier = Modifier.align(Alignment.TopStart))
+                        } else Text(if (bumped != null) "😵" else if (result == Coding.Outcome.GOAL) "🥳" else "🤖", fontSize = (cell.value * 0.62f).sp)
                         if (bumped != null) Text("💥", fontSize = (cell.value * 0.4f).sp, modifier = Modifier.align(Alignment.TopEnd))
                     }
                 }

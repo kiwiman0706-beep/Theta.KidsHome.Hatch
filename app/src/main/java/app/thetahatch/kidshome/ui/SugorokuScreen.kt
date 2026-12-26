@@ -147,7 +147,10 @@ private fun Setup(theme: KidTheme, level: Int, setLevel: (Int) -> Unit, onBack: 
 @Composable
 private fun Piece(piece: String, size: Dp) {
     if (piece.startsWith("bunny:")) {
-        val img = roomArt("bunny_" + piece.removePrefix("bunny:") + ".webp")
+        // おきがえ した すがた（服・いろ・かお・こもの）で コマ に
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        val id = piece.removePrefix("bunny:")
+        val img = remember(id, RoomArt.version.intValue) { RoomArt.dressed(ctx, id) } ?: roomArt("bunny_$id.webp")
         if (img != null) { Image(img, null, Modifier.size(size)); return }
     }
     if (piece.startsWith("img:")) {
