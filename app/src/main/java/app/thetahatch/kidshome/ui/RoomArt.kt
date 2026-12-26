@@ -176,6 +176,15 @@ object RoomArt {
                 }
                 continue
             }
+            if (slot == "shoe") {
+                // 👟 くつ は その うさぎ が はいた 絵（room/shoe）。なければ ふつう の 小物 と おなじ
+                val worn = runCatching { c.assets.open("room/shoe/${id}_shoe$n.webp").use { BitmapFactory.decodeStream(it) } }.getOrNull()
+                val off = runCatching { c.assets.open("room/shoe/${id}_shoe$n.txt").bufferedReader().readText().trim().split(" ").let { it[0].toFloat() to it[1].toFloat() } }.getOrNull()
+                if (worn != null && off != null) {
+                    cv.drawBitmap(worn, null, android.graphics.RectF(off.first * k, off.second * k, (off.first + worn.width) * k, (off.second + worn.height) * k), paint)
+                    continue
+                }
+            }
             val a = ANCHORS[slot]?.getOrNull(n - 1) ?: continue
             val src = runCatching { c.assets.open("room/acc/$slot$n.webp").use { BitmapFactory.decodeStream(it) } }.getOrNull() ?: continue
             val h = a.w * src.height / src.width
