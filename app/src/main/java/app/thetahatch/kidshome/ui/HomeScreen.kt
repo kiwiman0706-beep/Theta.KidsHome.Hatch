@@ -132,6 +132,7 @@ fun HomeScreen(
     onOpenTouch: () -> Unit = {},
     onOpenSugoroku: () -> Unit = {},
     onOpenPurikura: () -> Unit = {},
+    onOpenTalk: () -> Unit = {},
     onOpenDict: () -> Unit = {},
     onPlayVideo: (List<app.thetahatch.kidshome.data.MediaEntry>, Int) -> Unit = { _, _ -> },
 ) {
@@ -172,7 +173,7 @@ fun HomeScreen(
     val builtinTabs = remember(profile.tiles) {
         fun bt(vararg types: TileType) = types.mapNotNull { t -> profile.tiles.firstOrNull { it.type == t } }
         listOf(
-            KidTab("builtin:play", TabKind.CATEGORY, "🧩", "あそぶ", tiles = bt(TileType.TOUCH, TileType.SUGOROKU, TileType.PURIKURA, TileType.PUZZLE, TileType.REGISTER, TileType.CODING, TileType.DRAWING, TileType.INSTRUMENT)),
+            KidTab("builtin:play", TabKind.CATEGORY, "🧩", "あそぶ", tiles = bt(TileType.TALK, TileType.TOUCH, TileType.SUGOROKU, TileType.PURIKURA, TileType.PUZZLE, TileType.REGISTER, TileType.CODING, TileType.DRAWING, TileType.INSTRUMENT)),
             KidTab("builtin:math", TabKind.CATEGORY, "🔢", "さんすう", tiles = bt(TileType.KUKU, TileType.TASU, TileType.SOROBAN, TileType.HISSAN, TileType.EDUPAD)),
             KidTab("builtin:lang", TabKind.CATEGORY, "✏️", "こくご", tiles = bt(TileType.MOJI, TileType.TYPING, TileType.WORDPRO)),
             KidTab("builtin:look", TabKind.CATEGORY, "🔍", "しらべる", tiles = bt(TileType.DICT, TileType.MAP, TileType.DRIVE, TileType.JAPAN)),
@@ -230,7 +231,7 @@ fun HomeScreen(
         Shelf("look", "🔍", "しらべる", builtins(TileType.DICT, TileType.MAP, TileType.DRIVE, TileType.JAPAN)),
     ).filter { it.open != null || it.tiles.isNotEmpty() }
     // おもちゃばこ：あそぶ もの と、仕分けた アプリ
-    val toys = listOf(Shelf("play", "🧩", "あそぶ", builtins(TileType.TOUCH, TileType.SUGOROKU, TileType.PURIKURA, TileType.PUZZLE, TileType.REGISTER, TileType.CODING))) +
+    val toys = listOf(Shelf("play", "🧩", "あそぶ", builtins(TileType.TALK, TileType.TOUCH, TileType.SUGOROKU, TileType.PURIKURA, TileType.PUZZLE, TileType.REGISTER, TileType.CODING))) +
         listOfNotNull(appTiles.takeIf { it.isNotEmpty() }?.let { Shelf("apps", "📱", "アプリ", it) }) +
         tabs.filter { it.kind == TabKind.CATEGORY && !it.key.startsWith("builtin:") }.map { Shelf(it.key, it.emoji, it.label, it.tiles) }
     val toyShelves = toys.filter { it.tiles.isNotEmpty() }
@@ -260,6 +261,7 @@ fun HomeScreen(
             tile.type == TileType.TOUCH -> onOpenTouch()
             tile.type == TileType.SUGOROKU -> onOpenSugoroku()
             tile.type == TileType.PURIKURA -> onOpenPurikura()
+            tile.type == TileType.TALK -> onOpenTalk()
             tile.type == TileType.DICT -> onOpenDict()
             else -> Launcher.launch(context, tile)
         }
@@ -850,6 +852,7 @@ private fun TileWindow(tile: Tile, theme: KidTheme, index: Int, locked: Boolean,
         tile.type == TileType.TOUCH -> "タッチ"
         tile.type == TileType.SUGOROKU -> "すごろく"
         tile.type == TileType.PURIKURA -> "プリクラ"
+        tile.type == TileType.TALK -> "うさぎ と おはなし"
         tile.type == TileType.DICT -> "じしょ"
         tile.isVideo -> "どうが"
         else -> "アプリ"

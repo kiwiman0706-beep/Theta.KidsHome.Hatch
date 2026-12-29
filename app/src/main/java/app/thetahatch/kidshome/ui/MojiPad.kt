@@ -88,7 +88,7 @@ class MojiPadView(context: Context) : View(context) {
                 if (i >= 0) cur += pt(e.getX(i), e.getY(i), e.getPressure(i))
                 val s = cur.toList()
                 // すぐ 絵 に 足す（そと から strokes が もどって くる まで ちらつかない よう に）
-                cache?.let { b -> Moji.draw(Canvas(b), listOf(s), 0f, 0f, width.toFloat(), inkColor) }
+                cache?.let { b -> Moji.drawPencil(Canvas(b), listOf(s), 0f, 0f, width.toFloat()) }
                 cur.clear(); predicted = emptyList(); pointer = -1
                 invalidate()
                 onStroke(s)
@@ -112,13 +112,13 @@ class MojiPadView(context: Context) : View(context) {
             gridPaint.color = gridColor
             c.drawLine(width / 2f, 0f, width / 2f, height.toFloat(), gridPaint)
             c.drawLine(0f, height / 2f, width.toFloat(), height / 2f, gridPaint)
-            Moji.draw(c, strokes, 0f, 0f, width.toFloat(), inkColor)
+            Moji.drawPencil(c, strokes, 0f, 0f, width.toFloat())
             dirty = false
         }
         canvas.drawBitmap(cache!!, 0f, 0f, null)
         if (cur.isNotEmpty()) {
             val live = if (predicted.isEmpty()) cur else cur + predicted
-            Moji.draw(canvas, listOf(live), 0f, 0f, width.toFloat(), inkColor)
+            Moji.drawPencil(canvas, listOf(live), 0f, 0f, width.toFloat())
         }
     }
 }

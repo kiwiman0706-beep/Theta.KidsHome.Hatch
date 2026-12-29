@@ -34,7 +34,7 @@ import app.thetahatch.kidshome.ui.HomeScreen
 import app.thetahatch.kidshome.ui.ParentScreen
 import app.thetahatch.kidshome.update.SelfUpdate
 
-private enum class Screen { HOME, DRAWING, PARENT, PLAYER, INSTRUMENT, EDUPAD, WORDPRO, PUZZLE, TYPING, MOJI, KUKU, MAP, TASU, DICT, SOROBAN, HISSAN, JAPAN, REGISTER, CODING, TOUCH, SUGOROKU, PURIKURA, DRIVE }
+private enum class Screen { HOME, DRAWING, PARENT, PLAYER, INSTRUMENT, EDUPAD, WORDPRO, PUZZLE, TYPING, MOJI, KUKU, MAP, TASU, DICT, SOROBAN, HISSAN, JAPAN, REGISTER, CODING, TOUCH, SUGOROKU, PURIKURA, DRIVE, TALK }
 
 class MainActivity : ComponentActivity() {
     private var screen by mutableStateOf(Screen.HOME)
@@ -123,6 +123,7 @@ class MainActivity : ComponentActivity() {
                             onOpenTouch = { screen = Screen.TOUCH },
                             onOpenSugoroku = { screen = Screen.SUGOROKU },
                             onOpenPurikura = { screen = Screen.PURIKURA },
+                            onOpenTalk = { screen = Screen.TALK },
                             onOpenDict = { screen = Screen.DICT },
                             onPlayVideo = { list, i -> playList = list; playIndex = i; screen = Screen.PLAYER },
                         )
@@ -148,6 +149,7 @@ class MainActivity : ComponentActivity() {
                     Screen.TOUCH -> app.thetahatch.kidshome.ui.TouchPlayScreen(onBack = { screen = Screen.HOME })
                     Screen.SUGOROKU -> app.thetahatch.kidshome.ui.SugorokuScreen(onBack = { screen = Screen.HOME })
                     Screen.PURIKURA -> app.thetahatch.kidshome.ui.PurikuraScreen(onBack = { screen = Screen.HOME })
+                    Screen.TALK -> app.thetahatch.kidshome.ui.BunnyTalkScreen(onBack = { screen = Screen.HOME })
                     Screen.PLAYER -> VideoPlayerScreen(playList, playIndex, onBack = { screen = Screen.HOME }, onLocked = { screen = Screen.HOME })
                 }
             }

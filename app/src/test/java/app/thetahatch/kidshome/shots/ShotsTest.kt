@@ -69,6 +69,19 @@ class ShotsTest {
             shot("01_home_pink")
             rule.runOnUiThread { app.thetahatch.kidshome.data.Store.update { c -> c.copy(currentProfileId = c.profiles.first().id) } }
         }
+        // もじ れんしゅう：おてほん を すこし ゆがめた 字 を いくつか 書いて おく（えんぴつ の 見え方）
+        runCatching {
+            val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+            app.thetahatch.kidshome.data.KanjiInfo.load(ctx)
+            val pid = app.thetahatch.kidshome.data.Store.config.currentProfile.id
+            "あいうえおかきく".forEachIndexed { n, c ->
+                val st = app.thetahatch.kidshome.data.KanjiInfo.get(c.toString())!!.paths.mapIndexed { si, d ->
+                    val pts = app.thetahatch.kidshome.data.MojiCheck.svgPolyline(d)
+                    pts.mapIndexed { k, q -> floatArrayOf(0.08f + q[0] / 109f * 0.86f + 0.01f * kotlin.math.sin(k * 0.7f + n + si), 0.06f + q[1] / 109f * 0.88f, 0.35f + 0.4f * kotlin.math.sin(3.14f * k / pts.size)) }
+                }
+                app.thetahatch.kidshome.data.Moji.save(ctx, pid, c.toString(), st)
+            }
+        }.onFailure { System.err.println("seed moji: $it") }
         val list = listOf(
             "DRAWING", "MOJI", "KUKU", "TASU", "SOROBAN", "HISSAN", "JAPAN", "DRIVE", "TYPING", "CODING",
             "SUGOROKU", "REGISTER", "TOUCH", "DICT", "PUZZLE", "WORDPRO", "PARENT",
@@ -79,6 +92,15 @@ class ShotsTest {
                 shot("%02d_%s".format(i + 2, n.lowercase()))
             }.onFailure { System.err.println("shot $n: $it") }
         }
+        // うさぎ と おはなし（キー は ダミー。はじめ の あいさつ まで）
+        runCatching {
+            val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+            app.thetahatch.kidshome.data.Gemini.setApiKey(ctx, "dummy")
+            rule.runOnUiThread { ShotNav.go?.invoke("TALK") }
+            rule.mainClock.advanceTimeBy(800)
+            shot("31_talk")
+            app.thetahatch.kidshome.data.Gemini.setApiKey(ctx, "")
+        }.onFailure { System.err.println("shot talk: $it") }
         // すごろく の ゲーム 中
         runCatching {
             rule.runOnUiThread { ShotNav.go?.invoke("SUGOROKU") }

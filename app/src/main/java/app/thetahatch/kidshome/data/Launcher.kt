@@ -83,7 +83,7 @@ object Launcher {
             TileType.VIDEO -> openVideo(context, tile.url ?: return, tile.packageName)
             TileType.CALL -> openVideo(context, tile.url ?: return, null)
             TileType.LINK -> openVideo(context, tile.url ?: return, null)
-            TileType.DRAWING, TileType.INSTRUMENT, TileType.EDUPAD, TileType.WORDPRO, TileType.PUZZLE, TileType.TYPING, TileType.MOJI, TileType.KUKU, TileType.MAP, TileType.TASU, TileType.DICT, TileType.SOROBAN, TileType.HISSAN, TileType.JAPAN, TileType.REGISTER, TileType.CODING, TileType.TOUCH, TileType.SUGOROKU, TileType.PURIKURA, TileType.DRIVE -> true
+            TileType.DRAWING, TileType.INSTRUMENT, TileType.EDUPAD, TileType.WORDPRO, TileType.PUZZLE, TileType.TYPING, TileType.MOJI, TileType.KUKU, TileType.MAP, TileType.TASU, TileType.DICT, TileType.SOROBAN, TileType.HISSAN, TileType.JAPAN, TileType.REGISTER, TileType.CODING, TileType.TOUCH, TileType.SUGOROKU, TileType.PURIKURA, TileType.DRIVE, TileType.TALK -> true
         }
         if (!ok) Toast.makeText(context, "ひらけなかったよ…\nおうちのひとに きいてね", Toast.LENGTH_LONG).show()
     }

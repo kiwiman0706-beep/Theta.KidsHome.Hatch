@@ -79,8 +79,22 @@ fun MojiScreen(onBack: () -> Unit) {
     val padPrefs = remember { context.getSharedPreferences("moji", 0) }
     var padScale by remember { mutableStateOf(padPrefs.getFloat("padScale", 1f)) }
 
+    val speak = rememberSpeaker()
+    var miss by remember { mutableStateOf(false) }
+
     fun save() {
         if (strokes.isEmpty()) return
+        // おてほん と くらべる（かくすう・かきじゅん・むき・かたち）。ちがったら かきなおし（ほぞん も コイン も なし）
+        app.thetahatch.kidshome.data.KanjiInfo.load(context)
+        val ref = app.thetahatch.kidshome.data.KanjiInfo.get(app.thetahatch.kidshome.data.MojiCheck.refChar(ch))?.paths.orEmpty()
+        val res = app.thetahatch.kidshome.data.MojiCheck.check(strokes.toList(), ref, padPrefs.getInt("strict", 1))
+        app.thetahatch.kidshome.data.MojiCheck.message(res)?.let { m ->
+            miss = true
+            cheer = "🙅 $m。もう いちど かこう"
+            speak(m)
+            return
+        }
+        miss = false
         Moji.save(context, profile.id, ch, strokes.toList())
         written = written + (ch to strokes.toList())
         val done = chars.count { it in written }
@@ -132,7 +146,7 @@ fun MojiScreen(onBack: () -> Unit) {
                                 .clickable { index = i },
                             contentAlignment = Alignment.Center,
                         ) {
-                            if (w != null) Canvas(Modifier.fillMaxSize()) { drawIntoCanvas { Moji.draw(it.nativeCanvas, w, 0f, 0f, size.width) } }
+                            if (w != null) Canvas(Modifier.fillMaxSize()) { drawIntoCanvas { Moji.drawPencil(it.nativeCanvas, w, 0f, 0f, size.width) } }
                             else Text(c, fontSize = 22.sp, color = theme.outline.copy(alpha = 0.45f))
                         }
                     }
@@ -155,7 +169,7 @@ fun MojiScreen(onBack: () -> Unit) {
                             v.penOnly = penMode
                             v.gridColor = grid
                             v.strokes = strokes.toList()
-                            v.onStroke = { st -> strokes += st; cheer = null }
+                            v.onStroke = { st -> if (miss) { strokes.clear(); miss = false }; strokes += st; cheer = null }
                         },
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -176,7 +190,7 @@ fun MojiScreen(onBack: () -> Unit) {
                     RetroButton("⭐ できた！", theme, theme.titleBars[2], fontSize = 22) { save() }
                     RetroIconButton("➡️", theme) { index = (index + 1) % chars.size }
                 }
-                cheer?.let { DotText("${theme.mascot} $it", theme, 22, theme.text, modifier = Modifier.padding(top = 6.dp)) }
+                cheer?.let { DotText(if (miss) it else "${theme.mascot} $it", theme, 22, if (miss) Color(0xFFD9475B) else theme.text, modifier = Modifier.padding(top = 6.dp)) }
             }
         }
     }
@@ -205,16 +219,43 @@ fun MojiExportSection(config: app.thetahatch.kidshome.data.AppConfig) {
     Section("✍️ 手書きフォントの素材（もじ れんしゅう）") {
         Text(
             "「もじ れんしゅう」で書いた字が 1 字ずつ保存されています。おれん字 の用紙と同じ形の PDF（そのまま取り込める想定）か、" +
-                "画像（PNG）・SVG・線のデータ（JSON）の ZIP で書き出せます。",
+                "画像（PNG）・SVG・ぬりつぶし の りんかく（フォント 用）・線のデータ（JSON）の ZIP で書き出せます。",
             fontSize = 14.sp,
         )
+        val prefs = remember { context.getSharedPreferences("moji", 0) }
+        var strict by remember { mutableIntStateOf(prefs.getInt("strict", 1)) }
+        Text(
+            "「できた！」の とき、おてほん（書き順）と くらべます：かくすう・かきじゅん・線 の むき・かたち。ちがう と ほぞん せず、コイン も なしで「もう いちど」。",
+            fontSize = 13.sp, color = Color.Gray, modifier = Modifier.padding(top = 8.dp),
+        )
+        FlowRow8 {
+            listOf("やさしい", "ふつう", "きびしい").forEachIndexed { i, l ->
+                androidx.compose.material3.FilterChip(selected = strict == i, onClick = { strict = i; prefs.edit().putInt("strict", i).apply() }, label = { Text("チェック：$l") })
+            }
+        }
+        var resetFor by remember { mutableStateOf<app.thetahatch.kidshome.data.Profile?>(null) }
+        var ver by remember { mutableIntStateOf(0) }
+        resetFor?.let { p ->
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { resetFor = null },
+                title = { Text("${p.name} の 字 を ぜんぶ かきなおし？") },
+                text = { Text("いままで 書いた 字 は しまって（けさず に べつ の ところ へ）、あいうえお から また 書けるように します。もらった コイン は そのまま。書きなおし で コイン は ふえません。") },
+                confirmButton = { androidx.compose.material3.TextButton(onClick = {
+                    val n = Moji.resetAll(context, p.id); resetFor = null; ver++
+                    android.widget.Toast.makeText(context, "${n}字 を しまいました", android.widget.Toast.LENGTH_SHORT).show()
+                }) { Text("かきなおし に する") } },
+                dismissButton = { androidx.compose.material3.TextButton(onClick = { resetFor = null }) { Text("やめる") } },
+            )
+        }
         config.profiles.forEach { p ->
-            val n = remember(p.id) { Moji.writtenChars(context, p.id).size }
+            val n = remember(p.id, ver) { Moji.writtenChars(context, p.id).size }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
                 Text("${themeById(p.themeId).mascot} ${p.name}：${n}字", modifier = Modifier.weight(1f))
                 androidx.compose.material3.OutlinedButton(enabled = n > 0, onClick = { shareExport(context, p, pdf = true) }) { Text("おれん字 PDF") }
                 Spacer(Modifier.width(8.dp))
                 androidx.compose.material3.OutlinedButton(enabled = n > 0, onClick = { shareExport(context, p, pdf = false) }) { Text("ZIP") }
+                Spacer(Modifier.width(8.dp))
+                androidx.compose.material3.OutlinedButton(enabled = n > 0, onClick = { resetFor = p }) { Text("ぜんぶ かきなおし") }
             }
         }
     }

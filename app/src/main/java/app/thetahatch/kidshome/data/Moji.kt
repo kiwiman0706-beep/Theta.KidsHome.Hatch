@@ -78,7 +78,9 @@ object Moji {
 
     fun save(c: Context, profileId: String, ch: String, strokes: List<MojiStroke>) {
         val a = JSONArray(strokes.map { s -> JSONArray(s.map { p -> JSONArray(listOf(r(p[0]), r(p[1]), r(p.getOrElse(2) { 0.5f }))) }) })
-        file(c, profileId, ch).writeText(JSONObject().put("char", ch).put("strokes", a).put("at", System.currentTimeMillis()).toString())
+        file(c, profileId, ch).writeText(
+            JSONObject().put("char", ch).put("strokes", a).put("outline", outline(strokes)).put("at", System.currentTimeMillis()).toString()
+        )
     }
 
     private fun r(v: Float) = Math.round(v * 1000) / 1000.0
@@ -96,6 +98,16 @@ object Moji {
 
     fun delete(c: Context, profileId: String, ch: String) = file(c, profileId, ch).delete()
 
+    /** ぜんぶ かきなおし：書いた 字 を「moji_old/その子/日時」に うつす（けさない。コイン は そのまま） */
+    fun resetAll(c: Context, profileId: String): Int {
+        val d = dir(c, profileId)
+        val files = d.listFiles().orEmpty()
+        if (files.isEmpty()) return 0
+        val to = File(c.filesDir, "moji_old/$profileId/${System.currentTimeMillis()}").apply { mkdirs() }
+        files.forEach { f -> if (!f.renameTo(File(to, f.name))) { f.copyTo(File(to, f.name), true); f.delete() } }
+        return files.size
+    }
+
     /** 書いた字（文字 → 線） */
     fun written(c: Context, profileId: String): Map<String, List<MojiStroke>> =
         dir(c, profileId).listFiles()?.mapNotNull { f ->
@@ -109,7 +121,34 @@ object Moji {
     /** 筆圧で太さが変わる線（おれん字 てがき と同じ太さの決め方） */
     fun widthUnit(pr: Float, pen: Float = 0.06f) = max(pen * 0.28f, pen * (0.32f + 1.25f * pr))
 
-    fun draw(canvas: Canvas, strokes: List<MojiStroke>, x: Float, y: Float, size: Float, color: Int = Color.BLACK) {
+    /** えんぴつ（HB くらい）の 太さ：ほそく、つよく おすと すこし 太く・こく */
+    fun pencilUnit(pr: Float) = widthUnit(pr, 0.026f)
+    const val GRAPHITE = 0xFF3C3C46.toInt()
+
+    /** えんぴつ の ざらざら（すこし すける 点 の もよう） */
+    private val grain: android.graphics.BitmapShader by lazy {
+        val n = 128; val r = java.util.Random(11)
+        val px = IntArray(n * n) { val a = 150 + r.nextInt(106); a shl 24 }
+        // よこ に ながい こすれ を すこし
+        repeat(260) {
+            val x0 = r.nextInt(n); val y0 = r.nextInt(n); val l = 3 + r.nextInt(8)
+            for (k in 0 until l) px[y0 * n + (x0 + k) % n] = (110 + r.nextInt(50)) shl 24
+        }
+        android.graphics.BitmapShader(Bitmap.createBitmap(px, n, n, Bitmap.Config.ARGB_8888), android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT)
+    }
+
+    /** えんぴつ で 書いた ように 描く（線 を 1 まい に して から ざらざら で すかす ので 重なり が こく ならない） */
+    fun drawPencil(canvas: Canvas, strokes: List<MojiStroke>, x: Float, y: Float, size: Float) {
+        if (strokes.isEmpty()) return
+        val layer = canvas.saveLayer(x - size * 0.05f, y - size * 0.05f, x + size * 1.05f, y + size * 1.05f, null)
+        draw(canvas, strokes, x, y, size, GRAPHITE, pencil = true)
+        val g = Paint().apply { shader = grain; xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN) }
+        canvas.drawRect(x - size * 0.05f, y - size * 0.05f, x + size * 1.05f, y + size * 1.05f, g)
+        canvas.restoreToCount(layer)
+    }
+
+    fun draw(canvas: Canvas, strokes: List<MojiStroke>, x: Float, y: Float, size: Float, color: Int = Color.BLACK, pencil: Boolean = false) {
+        fun widthUnit(pr: Float) = if (pencil) pencilUnit(pr) else Moji.widthUnit(pr)
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
         for (s in strokes) {
             if (s.size == 1) {
@@ -138,6 +177,69 @@ object Moji {
         }
         append("</svg>")
     }
+
+    // ---------------------------------------------------------------- アウトライン（フォント 用）
+
+    /** 線 を なめらか に（チャイキン 2 かい。はし は そのまま） */
+    private fun smooth(s: List<FloatArray>): List<FloatArray> {
+        var a = s
+        repeat(2) {
+            if (a.size < 3) return a
+            val b = ArrayList<FloatArray>(a.size * 2)
+            b += a.first()
+            for (i in 0 until a.size - 1) {
+                val p = a[i]; val q = a[i + 1]
+                b += FloatArray(3) { k -> p[k] * 0.75f + q[k] * 0.25f }
+                b += FloatArray(3) { k -> p[k] * 0.25f + q[k] * 0.75f }
+            }
+            b += a.last()
+            a = b
+        }
+        return a
+    }
+
+    /**
+     * 書いた 字 を「ぬりつぶし の りんかく」に（SVG の path d、1000×1000、y は 下 むき）。
+     * 1 かく ずつ：手 の ぶれ を ならして、筆圧 の 太さ で ふちどり、はし は まるく。
+     * フォント に する とき は この まま 取りこんで「重なり の 除去」を する。
+     */
+    fun outline(strokes: List<MojiStroke>, pen: Float = 0.06f, size: Float = 1000f): String = buildString {
+        fun pt(x: Float, y: Float) = "%.1f %.1f".format(java.util.Locale.US, x * size, y * size)
+        for (raw in strokes) {
+            if (raw.isEmpty()) continue
+            // ちかすぎる 点 を まとめる
+            val s0 = ArrayList<FloatArray>()
+            for (p in raw) if (s0.isEmpty() || kotlin.math.hypot(p[0] - s0.last()[0], p[1] - s0.last()[1]) > 0.004f) s0 += p
+            if (s0.size > 1 && raw.last() !== s0.last()) s0[s0.size - 1] = raw.last()
+            val s = smooth(s0)
+            val hw = s.map { widthUnit(it[2], pen) / 2 }
+            if (s.size == 1 || s.zipWithNext().sumOf { (a, b) -> kotlin.math.hypot(a[0] - b[0], a[1] - b[1]).toDouble() } < 0.01) {
+                val c = s[0]; val r = hw[0] * 1.1f
+                append("M").append(pt(c[0] - r, c[1])).append(" A").append("%.1f %.1f 0 1 0 ".format(java.util.Locale.US, r * size, r * size)).append(pt(c[0] + r, c[1]))
+                append(" A").append("%.1f %.1f 0 1 0 ".format(java.util.Locale.US, r * size, r * size)).append(pt(c[0] - r, c[1])).append(" Z ")
+                continue
+            }
+            val left = ArrayList<FloatArray>(); val right = ArrayList<FloatArray>()
+            for (i in s.indices) {
+                val a = s[maxOf(0, i - 1)]; val b = s[minOf(s.size - 1, i + 1)]
+                var dx = b[0] - a[0]; var dy = b[1] - a[1]
+                val l = kotlin.math.hypot(dx, dy).coerceAtLeast(1e-6f); dx /= l; dy /= l
+                left += floatArrayOf(s[i][0] - dy * hw[i], s[i][1] + dx * hw[i])
+                right += floatArrayOf(s[i][0] + dy * hw[i], s[i][1] - dx * hw[i])
+            }
+            append("M").append(pt(left[0][0], left[0][1]))
+            for (i in 1 until left.size) append(" L").append(pt(left[i][0], left[i][1]))
+            // おわり の まるい はし
+            val e = hw.last() * size
+            append(" A").append("%.1f %.1f 0 0 0 ".format(java.util.Locale.US, e, e)).append(pt(right.last()[0], right.last()[1]))
+            for (i in right.size - 2 downTo 0) append(" L").append(pt(right[i][0], right[i][1]))
+            val st = hw.first() * size
+            append(" A").append("%.1f %.1f 0 0 0 ".format(java.util.Locale.US, st, st)).append(pt(left[0][0], left[0][1])).append(" Z ")
+        }
+    }.trim()
+
+    fun outlineSvg(strokes: List<MojiStroke>): String =
+        """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000"><path fill="#000" fill-rule="nonzero" d="${outline(strokes)}"/></svg>"""
 
     // ---------------------------------------------------------------- 書き出し
 
@@ -199,10 +301,11 @@ object Moji {
                 val png = java.io.ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
                 put("png/${code}_$ch.png", png)
                 put("svg/${code}_$ch.svg", svg(strokes).toByteArray())
+                put("outline/${code}_$ch.svg", outlineSvg(strokes).toByteArray())
                 all.put(ch, JSONArray(strokes.map { s -> JSONArray(s.map { p -> JSONArray(listOf(r(p[0]), r(p[1]), r(p[2]))) }) }))
             }
             put("strokes.json", JSONObject().put("name", name).put("format", "x,y,pressure in 0..1 per cell").put("chars", all).toString().toByteArray())
-            put("README.txt", ("$name の手書き文字（${w.size}字）\npng/ 512px 透過、svg/ 線、strokes.json 線のデータ（おれん字 てがき と同じ形式）\n").toByteArray())
+            put("README.txt", ("$name の手書き文字（${w.size}字）\npng/ 512px 透過、svg/ 線、outline/ ぬりつぶし の りんかく（フォント 用。FontForge など で 取りこんで「重なり を 除去」）、strokes.json 線のデータ（おれん字 てがき と同じ形式）\n").toByteArray())
         }
         return w.size
     }

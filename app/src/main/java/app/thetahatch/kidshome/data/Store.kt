@@ -106,6 +106,10 @@ object Store {
             update { c -> c.copy(profiles = c.profiles.map { p -> if (p.tiles.any { it.type == TileType.PURIKURA }) p else p.copy(tiles = p.tiles + AppConfig.purikuraTile()) }) }
             prefs.edit().putBoolean("added:purikura", true).apply()
         }
+        if (!prefs.getBoolean("added:talk", false)) {
+            update { c -> c.copy(profiles = c.profiles.map { p -> if (p.tiles.any { it.type == TileType.TALK }) p else p.copy(tiles = p.tiles + AppConfig.talkTile()) }) }
+            prefs.edit().putBoolean("added:talk", true).apply()
+        }
         if (!prefs.getBoolean("added:sugoroku", false)) {
             update { c -> c.copy(profiles = c.profiles.map { p -> if (p.tiles.any { it.type == TileType.SUGOROKU }) p else p.copy(tiles = p.tiles + AppConfig.sugorokuTile()) }) }
             prefs.edit().putBoolean("added:sugoroku", true).apply()

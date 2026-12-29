@@ -307,6 +307,7 @@ private fun SettingsTab(modifier: Modifier) {
         if (SelfUpdate.state.migrate != null) MigrationSection()
 
         GeminiSection()
+        BunnyTalkSection(config)
 
         UpdateSection(config)
 
@@ -570,6 +571,9 @@ private fun ProfileEditor(profile: Profile, canDelete: Boolean, onDelete: () -> 
         if (profile.tiles.none { it.type == TileType.PURIKURA }) {
             OutlinedButton(onClick = { Store.addTiles(profile.id, listOf(AppConfig.purikuraTile())) }) { Text("📸 プリクラ を追加") }
         }
+        if (profile.tiles.none { it.type == TileType.TALK }) {
+            OutlinedButton(onClick = { Store.addTiles(profile.id, listOf(AppConfig.talkTile())) }) { Text("💬 うさぎ と おはなし を追加") }
+        }
         if (profile.tiles.none { it.type == TileType.SUGOROKU }) {
             OutlinedButton(onClick = { Store.addTiles(profile.id, listOf(AppConfig.sugorokuTile())) }) { Text("🎲 すごろく を追加") }
         }
@@ -711,6 +715,7 @@ private fun TileRow(tile: Tile, onUp: (() -> Unit)?, onDown: (() -> Unit)?, onEd
                     TileType.TOUCH -> add("タッチ で あそぼ（内蔵）")
                     TileType.SUGOROKU -> add("すごろく（内蔵）")
                     TileType.PURIKURA -> add("プリクラ（内蔵）")
+                    TileType.TALK -> add("うさぎ と おはなし（内蔵）")
                 }
                 if (tile.isVideo) add("🔒ロック対象")
                 if (missing) add("⚠️ アプリが見つかりません")
