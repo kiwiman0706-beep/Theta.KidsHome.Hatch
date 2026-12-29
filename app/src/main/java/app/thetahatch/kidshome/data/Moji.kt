@@ -98,6 +98,10 @@ object Moji {
 
     fun delete(c: Context, profileId: String, ch: String) = file(c, profileId, ch).delete()
 
+    /** かきなおし の 回数（コイン の かぶり ふせぎ の key に まぜて、かきなおし でも また もらえる よう に） */
+    fun generation(c: Context, profileId: String) = c.getSharedPreferences("moji", Context.MODE_PRIVATE).getInt("gen:$profileId", 0)
+    fun coinKey(c: Context, profileId: String, k: String) = generation(c, profileId).let { if (it == 0) k else "$k:g$it" }
+
     /** ぜんぶ かきなおし：書いた 字 を「moji_old/その子/日時」に うつす（けさない。コイン は そのまま） */
     fun resetAll(c: Context, profileId: String): Int {
         val d = dir(c, profileId)
@@ -105,6 +109,8 @@ object Moji {
         if (files.isEmpty()) return 0
         val to = File(c.filesDir, "moji_old/$profileId/${System.currentTimeMillis()}").apply { mkdirs() }
         files.forEach { f -> if (!f.renameTo(File(to, f.name))) { f.copyTo(File(to, f.name), true); f.delete() } }
+        val p = c.getSharedPreferences("moji", Context.MODE_PRIVATE)
+        p.edit().putInt("gen:$profileId", generation(c, profileId) + 1).apply()
         return files.size
     }
 

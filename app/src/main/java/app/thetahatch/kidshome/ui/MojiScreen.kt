@@ -98,8 +98,8 @@ fun MojiScreen(onBack: () -> Unit) {
         Moji.save(context, profile.id, ch, strokes.toList())
         written = written + (ch to strokes.toList())
         val done = chars.count { it in written }
-        val got = app.thetahatch.kidshome.data.Points.earn(1, "もじ「$ch」", "moji:$ch") +
-            if (done == chars.size) app.thetahatch.kidshome.data.Points.earn(10, "${set.title} ぜんぶ", "mojiset:${set.title}") else 0
+        val got = app.thetahatch.kidshome.data.Points.earn(1, "もじ「$ch」", Moji.coinKey(context, profile.id, "moji:$ch")) +
+            if (done == chars.size) app.thetahatch.kidshome.data.Points.earn(10, "${set.title} ぜんぶ", Moji.coinKey(context, profile.id, "mojiset:${set.title}")) else 0
         cheer = when {
             done == chars.size -> "🏅 ${set.title} ぜんぶ かけた！" + if (got > 0) "　🪙 +$got" else ""
             got > 0 -> listOf("じょうず！", "すてき！", "いいね！", "かっこいい！").random() + "　🪙 +$got"
@@ -239,7 +239,7 @@ fun MojiExportSection(config: app.thetahatch.kidshome.data.AppConfig) {
             androidx.compose.material3.AlertDialog(
                 onDismissRequest = { resetFor = null },
                 title = { Text("${p.name} の 字 を ぜんぶ かきなおし？") },
-                text = { Text("いままで 書いた 字 は しまって（けさず に べつ の ところ へ）、あいうえお から また 書けるように します。もらった コイン は そのまま。書きなおし で コイン は ふえません。") },
+                text = { Text("いままで 書いた 字 は しまって（けさず に べつ の ところ へ）、あいうえお から また 書けるように します。もらった コイン は そのまま。書きなおし た 字 にも また コイン が つきます（1 日 の 上限 は いつも どおり）。") },
                 confirmButton = { androidx.compose.material3.TextButton(onClick = {
                     val n = Moji.resetAll(context, p.id); resetFor = null; ver++
                     android.widget.Toast.makeText(context, "${n}字 を しまいました", android.widget.Toast.LENGTH_SHORT).show()
