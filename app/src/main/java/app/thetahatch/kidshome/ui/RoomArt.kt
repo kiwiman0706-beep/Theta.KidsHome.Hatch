@@ -296,7 +296,7 @@ fun DrawScope.cafeWindow(frame: ImageBitmap, glass: ImageBitmap?, hour: Int, clo
             drawImage(view, srcOffset = IntOffset.Zero, srcSize = IntSize(view.width, view.height), dstOffset = IntOffset(x + (w - vw) / 2, y + (h - vh) / 2), dstSize = IntSize(vw, vh))
             // 🌙 よる は その 日 の かたち の つき（みかづき・じょうげん・まんげつ・かげん …）
             if (moon != null && (hour >= 19 || hour < 5)) {
-                val mr = w * 0.07f; val mcx = x + w * 0.395f; val mcy = y + h * 0.22f
+                val mr = w * 0.065f; val mcx = x + w * 0.38f; val mcy = y + h * 0.22f
                 val dst = IntOffset((mcx - mr).toInt(), (mcy - mr).toInt()); val ds = IntSize((mr * 2).toInt(), (mr * 2).toInt())
                 // かげ の ところ も うっすら（地球照）
                 drawImage(moon, srcOffset = IntOffset.Zero, srcSize = IntSize(moon.width, moon.height), dstOffset = dst, dstSize = ds, alpha = 0.13f)

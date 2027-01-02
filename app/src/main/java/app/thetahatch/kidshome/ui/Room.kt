@@ -107,7 +107,7 @@ private class R(val x: Float, val y: Float, val w: Float, val h: Float)
 private val BOARD = R(40f, 40f, 660f, 440f)
 private val WINDOW = R(790f, 45f, 300f, 274f)
 // カフェ の まど は 大きく（そと の けしき が 見える）。なふだ は おかない
-private val WINDOW_C = R(718f, 6f, 450f, 450f)
+private val WINDOW_C = R(705f, 8f, 452f, 564f)
 private val PLATE = R(775f, 340f, 280f, 100f)
 private val SWITCH = R(1100f, 360f, 44f, 64f)
 private val SHELF = R(1160f, 35f, 410f, 910f)
@@ -123,9 +123,11 @@ private val MASCOT = R(705f, 720f, 190f, 230f)
 private val GUIDE = R(700f, 500f, 200f, 470f)
 private val VASE = R(990f, 150f, 120f, 180f)
 // カフェ：花びん と たんじょうせき は ピアノ の うえ
-private val VASE_C = R(1040f, 405f, 110f, 170f)
-private val GEM_C = R(950f, 500f, 80f, 76f)
-private val PHONE_C = R(880f, 508f, 72f, 62f)
+private val VASE_C = R(1022f, 382f, 100f, 155f)
+/** 出窓 の まどだい に おく きせつ の かざり */
+private val SILL_C = R(722f, 408f, 190f, 142f)
+private val GEM_C = R(915f, 494f, 66f, 56f)
+private val PHONE_C = R(960f, 470f, 56f, 50f)
 // 🌳 カフェ の へや（絵 の 素材）の とき の 大きさ
 private val RADIO_C = R(370f, 655f, 150f, 135f)
 // 🐰 5 にん しまい：みんな 同じ 大きさ で 手前 に ならぶ（えらんだ 子 は まんなか）
@@ -195,8 +197,8 @@ fun RoomView(
             // けいじばん（スライド）
             Board(theme, now, profile, u, onBoard)
             // まど
-            val frameArt = if (cafe) roomArt("window2.webp") ?: roomArt("window.webp") else null
-            val glassArt = if (cafe) roomArt("window2_glass.png") ?: roomArt("window_glass.png") else null
+            val frameArt = if (cafe) roomArt("window3.webp") ?: roomArt("window.webp") else null
+            val glassArt = if (cafe) roomArt("window3_glass.png") ?: roomArt("window_glass.png") else null
             val moonArt = if (cafe) roomArt("moon.webp") else null
             val month0 = cal.get(Calendar.MONTH) + 1
             val viewArt = if (cafe) roomArt(RoomArt.viewFile(month0, hour)) else null
@@ -281,6 +283,16 @@ fun RoomView(
                 if (gemTag) {
                     LaunchedEffect(Unit) { delay(3500); gemTag = false }
                     Tag("${month}がつ の たんじょうせき：${RoomSeason.GEMS[month - 1]}", GEM_C.x + GEM_C.w / 2, GEM_C.y - 30f, u, theme, Color.White)
+                }
+            }
+            // 🎍 出窓 の まどだい の きせつ の かざり（1がつ かがみもち … 12がつ ツリー）
+            val sillArt = if (cafe) roomArt("sill/m$month.webp") else null
+            if (sillArt != null) {
+                var sillTag by remember { mutableStateOf(false) }
+                ArtThing(SILL_C, u, onClick = { sillTag = true }) { drawFit(sillArt, tint = tintF) }
+                if (sillTag) {
+                    LaunchedEffect(Unit) { delay(3500); sillTag = false }
+                    Tag(RoomSeason.SILL[month - 1], SILL_C.x + SILL_C.w / 2, SILL_C.y - 30f, u, theme, Color.White)
                 }
             }
             // 🎄 行事 の かざり
