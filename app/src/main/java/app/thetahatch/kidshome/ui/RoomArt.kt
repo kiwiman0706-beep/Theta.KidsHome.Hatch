@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
@@ -275,7 +276,7 @@ fun DrawScope.drawFit(img: ImageBitmap, alignBottom: Boolean = true, tint: andro
 /**
  * まど：ガラス の ところ だけ に 空（あさ・ひる・ゆうがた・よる。お天気 が わるい と くもり 色）を 描いて、その 上 に わく の 絵。
  */
-fun DrawScope.cafeWindow(frame: ImageBitmap, glass: ImageBitmap?, hour: Int, cloudy: Boolean, tint: androidx.compose.ui.graphics.ColorFilter? = null, view: ImageBitmap? = null, rain: Boolean = false) {
+fun DrawScope.cafeWindow(frame: ImageBitmap, glass: ImageBitmap?, hour: Int, cloudy: Boolean, tint: androidx.compose.ui.graphics.ColorFilter? = null, view: ImageBitmap? = null, rain: Boolean = false, moon: ImageBitmap? = null, nowMs: Long = System.currentTimeMillis()) {
     val s = minOf(size.width / frame.width, size.height / frame.height)
     val w = (frame.width * s).toInt(); val h = (frame.height * s).toInt()
     val x = ((size.width - w) / 2).toInt(); val y = ((size.height - h) / 2).toInt()
@@ -293,6 +294,20 @@ fun DrawScope.cafeWindow(frame: ImageBitmap, glass: ImageBitmap?, hour: Int, clo
             val sc = maxOf(w.toFloat() / view.width, h.toFloat() / view.height)
             val vw = (view.width * sc).toInt(); val vh = (view.height * sc).toInt()
             drawImage(view, srcOffset = IntOffset.Zero, srcSize = IntSize(view.width, view.height), dstOffset = IntOffset(x + (w - vw) / 2, y + (h - vh) / 2), dstSize = IntSize(vw, vh))
+            // 🌙 よる は その 日 の かたち の つき（みかづき・じょうげん・まんげつ・かげん …）
+            if (moon != null && (hour >= 19 || hour < 5)) {
+                val mr = w * 0.07f; val mcx = x + w * 0.395f; val mcy = y + h * 0.22f
+                val dst = IntOffset((mcx - mr).toInt(), (mcy - mr).toInt()); val ds = IntSize((mr * 2).toInt(), (mr * 2).toInt())
+                // かげ の ところ も うっすら（地球照）
+                drawImage(moon, srcOffset = IntOffset.Zero, srcSize = IntSize(moon.width, moon.height), dstOffset = dst, dstSize = ds, alpha = 0.13f)
+                val pts = app.thetahatch.kidshome.data.MoonPhase.outline(nowMs)
+                val path = androidx.compose.ui.graphics.Path().apply {
+                    pts.forEachIndexed { i, (px, py) -> if (i == 0) moveTo(mcx + px * mr, mcy + py * mr) else lineTo(mcx + px * mr, mcy + py * mr) }
+                    close()
+                }
+                drawCircle(Brush.radialGradient(listOf(Color(0x55FFF3C0), Color.Transparent), Offset(mcx, mcy), mr * 2.2f), mr * 2.2f, Offset(mcx, mcy), alpha = app.thetahatch.kidshome.data.MoonPhase.lit(nowMs).toFloat())
+                clipPath(path) { drawImage(moon, srcOffset = IntOffset.Zero, srcSize = IntSize(moon.width, moon.height), dstOffset = dst, dstSize = ds) }
+            }
             if (hour in 5..8) drawRect(Color(0xFFFFC9A0).copy(alpha = 0.18f), Offset(x.toFloat(), y.toFloat()), Size(w.toFloat(), h.toFloat()))
             if (cloudy && hour in 5..18) drawRect(Color(0xFF9AA3B5).copy(alpha = 0.32f), Offset(x.toFloat(), y.toFloat()), Size(w.toFloat(), h.toFloat()))
             if (rain) {

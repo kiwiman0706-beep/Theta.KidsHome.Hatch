@@ -107,7 +107,7 @@ private class R(val x: Float, val y: Float, val w: Float, val h: Float)
 private val BOARD = R(40f, 40f, 660f, 440f)
 private val WINDOW = R(790f, 45f, 300f, 274f)
 // カフェ の まど は 大きく（そと の けしき が 見える）。なふだ は おかない
-private val WINDOW_C = R(760f, 22f, 380f, 420f)
+private val WINDOW_C = R(718f, 6f, 450f, 450f)
 private val PLATE = R(775f, 340f, 280f, 100f)
 private val SWITCH = R(1100f, 360f, 44f, 64f)
 private val SHELF = R(1160f, 35f, 410f, 910f)
@@ -195,13 +195,16 @@ fun RoomView(
             // けいじばん（スライド）
             Board(theme, now, profile, u, onBoard)
             // まど
-            val frameArt = if (cafe) roomArt("window.webp") else null
-            val glassArt = if (cafe) roomArt("window_glass.png") else null
+            val frameArt = if (cafe) roomArt("window2.webp") ?: roomArt("window.webp") else null
+            val glassArt = if (cafe) roomArt("window2_glass.png") ?: roomArt("window_glass.png") else null
+            val moonArt = if (cafe) roomArt("moon.webp") else null
             val month0 = cal.get(Calendar.MONTH) + 1
             val viewArt = if (cafe) roomArt(RoomArt.viewFile(month0, hour)) else null
-            if (frameArt != null) ArtThing(WINDOW_C, u, onClick = { onBoard("clock") }) { cafeWindow(frameArt, glassArt, hour, (Weather.forecast?.code ?: 0) >= 51, tintF, viewArt, (Weather.forecast?.code ?: 0) in 51..99) }
+            if (frameArt != null) ArtThing(WINDOW_C, u, onClick = { onBoard("clock") }) { cafeWindow(frameArt, glassArt, hour, (Weather.forecast?.code ?: 0) >= 51, tintF, viewArt, (Weather.forecast?.code ?: 0) in 51..99, moonArt, app.thetahatch.kidshome.data.Ambience.now) }
             else Thing(WINDOW, u, 350f, 320f, onClick = { onBoard("clock") }) { window(theme, hour) }
             val win = if (frameArt != null) WINDOW_C else WINDOW
+            // 🌙 よる は こんや の つき の なまえ
+            if (frameArt != null && (hour >= 19 || hour < 5)) Tag("🌙 ${app.thetahatch.kidshome.data.MoonPhase.name(app.thetahatch.kidshome.data.Ambience.now)}", win.x + win.w / 2, win.y + 34f, u, theme, Color.White)
             Weather.forecast?.let { f -> Tag("${Weather.emoji(f.code, f.isDay)} ${f.temp.toInt()}℃", win.x + win.w / 2, win.y + win.h - if (frameArt != null) 40f else 80f, u, theme, Color.White) }
             // なふだ（カフェ の へや では おかない）
             if (!cafe) NamePlate(theme, profile, u)
