@@ -64,6 +64,7 @@ object RoomArt {
         "🎭 なりきり" to (1..10).map { "_k$it" } + (1..10).map { "_j$it" },
         "🌏 せかい の ふく" to (1..20).map { "_w$it" },
         "⚽ スポーツ" to (1..10).map { "_s$it" },
+        "🎉 ぎょうじ" to (1..7).map { "_e$it" },
     )
     val OUTFITS = OUTFIT_GROUPS.flatMap { it.second }
     /** おそろい：スポーツ の 服 に あう 小物（ない ところ は なし） */
@@ -80,11 +81,38 @@ object RoomArt {
     }.getOrNull()?.also { thumbCache.put(name, it) }
     /** 👗 クローゼット を ひらいて いる うさぎ（null = とじて いる） */
     val dressFor = androidx.compose.runtime.mutableStateOf<String?>(null)
-    fun setOutfit(c: Context, id: String, o: String) { prefs(c).edit().putString("outfit:$id", o).apply(); version.value++ }
-    fun outfit(c: Context, id: String): String = prefs(c).getString("outfit:$id", "")!!.takeIf { it in OUTFITS } ?: ""
+    /** 💬 おきがえ から「はなす」：この うさぎ で おはなし を ひらく */
+    val talkWith = androidx.compose.runtime.mutableStateOf<String?>(null)
+
+    /** 🏞 まど の そと：きせつ（3〜5 はる…）× ひる・ゆうがた（16〜18 じ）・よる（19〜4 じ） */
+    fun viewFile(month: Int, hour: Int): String {
+        val season = when (month) { in 3..5 -> "spring"; in 6..8 -> "summer"; in 9..11 -> "autumn"; else -> "winter" }
+        val t = when (hour) { in 16..18 -> "eve"; in 5..15 -> "day"; else -> "night" }
+        return "view/${season}_$t.webp"
+    }
+    /**
+     * 🎉 ぎょうじ の 日 は みんな その 服（その 日 に じぶん で きがえたら そっち）。
+     * おしょうがつ 1/1〜3・せつぶん 2/2〜3・ひなまつり 3/1〜3・こどもの日 5/3〜5・たなばた 7/7・おつきみ 9/15〜17・ハロウィン 10/25〜31・クリスマス 12/20〜25
+     */
+    fun eventOutfit(c: Context, now: Long = app.thetahatch.kidshome.data.Ambience.now): String? {
+        if (RoomEventPref.get(c) == "none") return null
+        val cal = java.util.Calendar.getInstance().apply { timeInMillis = now }
+        val md = (cal.get(java.util.Calendar.MONTH) + 1) * 100 + cal.get(java.util.Calendar.DAY_OF_MONTH)
+        return when (md) {
+            in 101..103 -> "_e1"; in 202..203 -> "_e2"; in 301..303 -> "_e3"; in 503..505 -> "_k8"; 707 -> "_e4"
+            in 915..917 -> "_e5"; in 1025..1031 -> "_e6"; in 1220..1225 -> "_e7"; else -> null
+        }
+    }
+    private fun today() = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date(app.thetahatch.kidshome.data.Ambience.now))
+    fun setOutfit(c: Context, id: String, o: String) { prefs(c).edit().putString("outfit:$id", o).putString("outfitDay:$id", today()).apply(); version.value++ }
+    fun outfit(c: Context, id: String): String {
+        val ev = eventOutfit(c)
+        if (ev != null && prefs(c).getString("outfitDay:$id", "") != today()) return ev
+        return prefs(c).getString("outfit:$id", "")!!.takeIf { it in OUTFITS } ?: ""
+    }
     fun nextOutfit(c: Context, id: String) {
         val cur = OUTFITS.indexOf(outfit(c, id))
-        prefs(c).edit().putString("outfit:$id", OUTFITS[(cur + 1) % OUTFITS.size]).apply(); version.value++
+        setOutfit(c, id, OUTFITS[(cur + 1) % OUTFITS.size])
     }
     fun bunnyFile(c: Context, id: String) = "bunny_$id${outfit(c, id)}.webp"
 
@@ -143,6 +171,8 @@ object RoomArt {
     const val FACE_N = 6
     /** クローゼット を ひらいた とき の タブ（テスト 用） */
     var wardrobeTab = ""
+    /** けいじばん の はじめ の スライド（テスト 用） */
+    var boardSlide = 0
     fun face(c: Context, id: String, part: String): Int = prefs(c).getInt("face:$id:$part", 0).coerceIn(0, FACE_N)
     fun setFace(c: Context, id: String, part: String, n: Int) { prefs(c).edit().putInt("face:$id:$part", n).apply(); version.value++ }
     fun faceArt(c: Context, id: String, part: String, n: Int): ImageBitmap? = asset(c, "room/face/${id}_$part$n.webp")
@@ -245,7 +275,7 @@ fun DrawScope.drawFit(img: ImageBitmap, alignBottom: Boolean = true, tint: andro
 /**
  * まど：ガラス の ところ だけ に 空（あさ・ひる・ゆうがた・よる。お天気 が わるい と くもり 色）を 描いて、その 上 に わく の 絵。
  */
-fun DrawScope.cafeWindow(frame: ImageBitmap, glass: ImageBitmap?, hour: Int, cloudy: Boolean, tint: androidx.compose.ui.graphics.ColorFilter? = null) {
+fun DrawScope.cafeWindow(frame: ImageBitmap, glass: ImageBitmap?, hour: Int, cloudy: Boolean, tint: androidx.compose.ui.graphics.ColorFilter? = null, view: ImageBitmap? = null, rain: Boolean = false) {
     val s = minOf(size.width / frame.width, size.height / frame.height)
     val w = (frame.width * s).toInt(); val h = (frame.height * s).toInt()
     val x = ((size.width - w) / 2).toInt(); val y = ((size.height - h) / 2).toInt()
@@ -258,9 +288,24 @@ fun DrawScope.cafeWindow(frame: ImageBitmap, glass: ImageBitmap?, hour: Int, clo
     if (glass != null) drawIntoCanvas { cv ->
         val bounds = androidx.compose.ui.geometry.Rect(x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat())
         cv.saveLayer(bounds, Paint())
-        drawRect(Brush.verticalGradient(sky, y.toFloat(), (y + h).toFloat()), Offset(x.toFloat(), y.toFloat()), Size(w.toFloat(), h.toFloat()))
+        if (view != null) {
+            // 🏞 そと の けしき（きせつ × あさひる・ゆうがた・よる の 絵）を ガラス いっぱい に
+            val sc = maxOf(w.toFloat() / view.width, h.toFloat() / view.height)
+            val vw = (view.width * sc).toInt(); val vh = (view.height * sc).toInt()
+            drawImage(view, srcOffset = IntOffset.Zero, srcSize = IntSize(view.width, view.height), dstOffset = IntOffset(x + (w - vw) / 2, y + (h - vh) / 2), dstSize = IntSize(vw, vh))
+            if (hour in 5..8) drawRect(Color(0xFFFFC9A0).copy(alpha = 0.18f), Offset(x.toFloat(), y.toFloat()), Size(w.toFloat(), h.toFloat()))
+            if (cloudy && hour in 5..18) drawRect(Color(0xFF9AA3B5).copy(alpha = 0.32f), Offset(x.toFloat(), y.toFloat()), Size(w.toFloat(), h.toFloat()))
+            if (rain) {
+                val rr = java.util.Random(5)
+                repeat(70) {
+                    val px = x + rr.nextFloat() * w; val py = y + rr.nextFloat() * h
+                    drawLine(Color.White.copy(alpha = 0.55f), Offset(px, py), Offset(px - w * 0.015f, py + h * 0.05f), strokeWidth = w * 0.004f)
+                }
+            }
+        } else drawRect(Brush.verticalGradient(sky, y.toFloat(), (y + h).toFloat()), Offset(x.toFloat(), y.toFloat()), Size(w.toFloat(), h.toFloat()))
         val cx = x + w * 0.68f; val cy = y + h * 0.28f; val r = w * 0.09f
-        if (hour in 5..18) { if (!cloudy) drawCircle(Color(0xFFFFE07A), r, Offset(cx, cy)) }
+        if (view != null) Unit
+        else if (hour in 5..18) { if (!cloudy) drawCircle(Color(0xFFFFE07A), r, Offset(cx, cy)) }
         else {
             drawCircle(Color(0xFFFFF3B0), r, Offset(cx, cy)); drawCircle(sky[0], r * 0.85f, Offset(cx + r * 0.45f, cy - r * 0.3f))
             listOf(0.3f to 0.25f, 0.45f to 0.45f, 0.62f to 0.55f, 0.35f to 0.6f).forEach { (fx, fy) -> drawCircle(Color.White, w * 0.008f, Offset(x + w * fx, y + h * fy)) }
@@ -289,11 +334,11 @@ private val BULBS = listOf(
  */
 fun DrawScope.roomLighting(hour: Int, twinkle: Float, paintedNight: Boolean = false) {
     val W = 1600f; val H = 1000f
-    // まど（WINDOW = 790,45,300,274）の まんなか と 下
-    val wx = 940f; val wy = 180f
+    // まど（カフェ：WINDOW_C = 760,22,380,420）の まんなか と 下
+    val wx = 950f; val wy = 210f
     fun shaft(c: Color, a: Float) {
         val p = androidx.compose.ui.graphics.Path().apply {
-            moveTo(845f, 250f); lineTo(1035f, 250f); lineTo(860f, H); lineTo(360f, H); close()
+            moveTo(830f, 320f); lineTo(1070f, 320f); lineTo(860f, H); lineTo(360f, H); close()
         }
         drawPath(p, Brush.verticalGradient(listOf(c.copy(alpha = a), c.copy(alpha = a * 0.35f), Color.Transparent), 250f, H), blendMode = BlendMode.Screen)
     }

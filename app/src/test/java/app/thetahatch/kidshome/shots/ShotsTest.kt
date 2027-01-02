@@ -63,6 +63,14 @@ class ShotsTest {
             shot("01_home_wardrobe_face")
             rule.runOnUiThread { app.thetahatch.kidshome.ui.RoomArt.dressFor.value = null; app.thetahatch.kidshome.ui.RoomArt.wardrobeTab = "" }
         }.onFailure { System.err.println("shot wardrobe: $it") }
+        // 📆 1 か月 の カレンダー
+        runCatching {
+            rule.runOnUiThread { app.thetahatch.kidshome.ui.RoomArt.boardSlide = 2; ShotNav.go?.invoke("DICT") }
+            rule.waitForIdle()
+            rule.runOnUiThread { ShotNav.go?.invoke("HOME") }
+            shot("01_home_month")
+            rule.runOnUiThread { app.thetahatch.kidshome.ui.RoomArt.boardSlide = 0 }
+        }.onFailure { System.err.println("shot month: $it") }
         // いもうと（ピンク）の へや
         runCatching {
             rule.runOnUiThread { app.thetahatch.kidshome.data.Store.update { c -> c.copy(currentProfileId = c.profiles.getOrNull(1)?.id ?: c.currentProfileId) } }

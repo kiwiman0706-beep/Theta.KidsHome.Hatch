@@ -106,6 +106,8 @@ private class R(val x: Float, val y: Float, val w: Float, val h: Float)
 
 private val BOARD = R(40f, 40f, 660f, 440f)
 private val WINDOW = R(790f, 45f, 300f, 274f)
+// カフェ の まど は 大きく（そと の けしき が 見える）。なふだ は おかない
+private val WINDOW_C = R(760f, 22f, 380f, 420f)
 private val PLATE = R(775f, 340f, 280f, 100f)
 private val SWITCH = R(1100f, 360f, 44f, 64f)
 private val SHELF = R(1160f, 35f, 410f, 910f)
@@ -120,13 +122,17 @@ private val TOYBOX = R(860f, 640f, 270f, 330f)
 private val MASCOT = R(705f, 720f, 190f, 230f)
 private val GUIDE = R(700f, 500f, 200f, 470f)
 private val VASE = R(990f, 150f, 120f, 180f)
+// カフェ：花びん と たんじょうせき は ピアノ の うえ
+private val VASE_C = R(1040f, 405f, 110f, 170f)
+private val GEM_C = R(950f, 500f, 80f, 76f)
+private val PHONE_C = R(880f, 508f, 72f, 62f)
 // 🌳 カフェ の へや（絵 の 素材）の とき の 大きさ
 private val RADIO_C = R(370f, 655f, 150f, 135f)
 // 🐰 5 にん しまい：みんな 同じ 大きさ で 手前 に ならぶ（えらんだ 子 は まんなか）
 private val BUNNY = R(690f, 610f, 195f, 370f)
 private val SISTERS = listOf(R(25f, 610f, 195f, 370f), R(190f, 610f, 195f, 370f), R(495f, 610f, 195f, 370f), R(975f, 610f, 195f, 370f))
 
-private enum class Slide { CLOCK, CALENDAR, TIMETABLE }
+private enum class Slide { CLOCK, CALENDAR, MONTH, TIMETABLE }
 
 /**
  * へや の ホーム：部屋に おくのは 6 つだけ（けいじばん・まど・ほんだな・テレビ・おもちゃばこ・でんわ）。
@@ -191,11 +197,14 @@ fun RoomView(
             // まど
             val frameArt = if (cafe) roomArt("window.webp") else null
             val glassArt = if (cafe) roomArt("window_glass.png") else null
-            if (frameArt != null) ArtThing(WINDOW, u, onClick = { onBoard("clock") }) { cafeWindow(frameArt, glassArt, hour, (Weather.forecast?.code ?: 0) >= 51, tintF) }
+            val month0 = cal.get(Calendar.MONTH) + 1
+            val viewArt = if (cafe) roomArt(RoomArt.viewFile(month0, hour)) else null
+            if (frameArt != null) ArtThing(WINDOW_C, u, onClick = { onBoard("clock") }) { cafeWindow(frameArt, glassArt, hour, (Weather.forecast?.code ?: 0) >= 51, tintF, viewArt, (Weather.forecast?.code ?: 0) in 51..99) }
             else Thing(WINDOW, u, 350f, 320f, onClick = { onBoard("clock") }) { window(theme, hour) }
-            Weather.forecast?.let { f -> Tag("${Weather.emoji(f.code, f.isDay)} ${f.temp.toInt()}℃", WINDOW.x + WINDOW.w / 2, WINDOW.y + WINDOW.h - 80f, u, theme, Color.White) }
-            // なふだ（子どもの きりかえ）と でんきの スイッチ（おうちのひと）
-            NamePlate(theme, profile, u)
+            val win = if (frameArt != null) WINDOW_C else WINDOW
+            Weather.forecast?.let { f -> Tag("${Weather.emoji(f.code, f.isDay)} ${f.temp.toInt()}℃", win.x + win.w / 2, win.y + win.h - if (frameArt != null) 40f else 80f, u, theme, Color.White) }
+            // なふだ（カフェ の へや では おかない）
+            if (!cafe) NamePlate(theme, profile, u)
             // ほんだな
             if (shelves.isNotEmpty()) Bookshelf(theme, shelves, u) { s ->
                 if (s.open != null && s.tiles.isEmpty()) s.open.invoke() else { popup = "shelf"; popupKey = s.key }
@@ -215,7 +224,7 @@ fun RoomView(
             // ピアノ（がっき）：かべぎわ に。でんわ は ピアノ の うえ
             val pianoArt = if (cafe) roomArt("piano.webp") else null
             onPiano?.let { if (pianoArt != null) ArtThing(PIANO, u, onClick = it) { drawFit(pianoArt, tint = tintF) } else Thing(PIANO, u, 250f, 400f, onClick = it) { piano(theme) } }
-            if (calls.isNotEmpty()) Thing(PHONE, u, 72f, 62f, onClick = onCall) { phone(theme) }
+            if (calls.isNotEmpty()) Thing(if (cafe) PHONE_C else PHONE, u, 72f, 62f, onClick = onCall) { phone(theme) }
             // おもちゃばこ
             if (toys.isNotEmpty()) {
                 val toyArt = if (cafe) roomArt("toybox.webp") else null
@@ -255,10 +264,21 @@ fun RoomView(
             // 🌷 つき の 花（まどべ の 花びん。おす と なまえ）
             val month = cal.get(Calendar.MONTH) + 1
             var vaseTag by remember { mutableStateOf(false) }
-            Thing(VASE, u, 160f, 240f, onClick = { vaseTag = true }) { flowerVase(month, theme.outline) }
+            val vase = if (cafe) VASE_C else VASE
+            Thing(vase, u, 160f, 240f, onClick = { vaseTag = true }) { flowerVase(month, theme.outline) }
             if (vaseTag) {
                 LaunchedEffect(Unit) { delay(3500); vaseTag = false }
-                Tag("${month}がつ の はな：${RoomSeason.FLOWERS[month - 1]}", VASE.x + VASE.w / 2, VASE.y + VASE.h + 8f, u, theme, Color.White)
+                Tag("${month}がつ の はな：${RoomSeason.FLOWERS[month - 1]}", vase.x + vase.w / 2, vase.y - 30f, u, theme, Color.White)
+            }
+            // 💎 つき の たんじょうせき（ピアノ の うえ。おす と なまえ）
+            val gemArt = if (cafe) roomArt("gem/gem$month.webp") else null
+            if (gemArt != null) {
+                var gemTag by remember { mutableStateOf(false) }
+                ArtThing(GEM_C, u, onClick = { gemTag = true }) { drawFit(gemArt, tint = tintF) }
+                if (gemTag) {
+                    LaunchedEffect(Unit) { delay(3500); gemTag = false }
+                    Tag("${month}がつ の たんじょうせき：${RoomSeason.GEMS[month - 1]}", GEM_C.x + GEM_C.w / 2, GEM_C.y - 30f, u, theme, Color.White)
+                }
             }
             // 🎄 行事 の かざり
             val ev = remember(cal.get(Calendar.DAY_OF_YEAR), roomEventSetting) { roomEventSetting.let { if (it == "auto") RoomSeason.eventOf(cal) else if (it == "none") null else it } }
@@ -443,8 +463,8 @@ private fun Modifier.pointerInputHold(onHold: (Boolean) -> Unit) = this.then(
 
 @Composable
 private fun Board(theme: KidTheme, now: Long, profile: Profile, u: Dp, onOpen: (String) -> Unit) {
-    val slides = buildList { add(Slide.CLOCK); add(Slide.CALENDAR); if (profile.hasTimetable) add(Slide.TIMETABLE) }
-    var index by remember { mutableIntStateOf(0) }
+    val slides = buildList { add(Slide.CLOCK); add(Slide.CALENDAR); add(Slide.MONTH); if (profile.hasTimetable) add(Slide.TIMETABLE) }
+    var index by remember { mutableIntStateOf(RoomArt.boardSlide.coerceIn(0, slides.lastIndex)) }
     var auto by remember { mutableIntStateOf(0) }
     LaunchedEffect(index, auto, slides.size) {
         delay(10_000)
@@ -475,6 +495,7 @@ private fun Board(theme: KidTheme, now: Long, profile: Profile, u: Dp, onOpen: (
                 when (s) {
                     Slide.CLOCK -> ClockSlide(theme, now, u)
                     Slide.CALENDAR -> CalendarSlide(theme, now, u)
+                    Slide.MONTH -> MonthSlide(theme, now, u)
                     Slide.TIMETABLE -> TimetableSlide(theme, profile, now, u)
                 }
             }
@@ -569,6 +590,49 @@ private fun CalendarSlide(theme: KidTheme, now: Long, u: Dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(u * 16f).clip(CircleShape).background(Color(e.color)))
                     Text(" $day  ${e.title}", fontFamily = DotFont, fontSize = (u.value * 24).sp, color = theme.outline, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+/** 📆 1 か月 の カレンダー：やすみ の 日 は あか、きょう に まる、予定 の ある 日 に てん */
+@Composable
+private fun MonthSlide(theme: KidTheme, now: Long, u: Dp) {
+    val today = Calendar.getInstance().apply { timeInMillis = now }
+    val y = today.get(Calendar.YEAR); val m = today.get(Calendar.MONTH) + 1
+    val first = (today.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, 1); set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }
+    val lead = first.get(Calendar.DAY_OF_WEEK) - 1
+    val days = first.getActualMaximum(Calendar.DAY_OF_MONTH)
+    val weeks = (lead + days + 6) / 7
+    val names = listOf("にち", "げつ", "か", "すい", "もく", "きん", "ど")
+    val mi = app.thetahatch.kidshome.data.Almanac.MONTHS[m - 1]
+    Column(Modifier.fillMaxSize().padding(start = u * 14f, end = u * 14f, top = u * 26f, bottom = u * 4f), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("${m}がつ（${mi.oldKana}）", fontFamily = DotFont, fontSize = (u.value * 24).sp, color = theme.outline)
+        val rowH = u * (if (weeks > 5) 31f else 37f)
+        Row(Modifier.fillMaxWidth()) {
+            names.forEachIndexed { i, n ->
+                Text(n, Modifier.weight(1f), fontFamily = DotFont, fontSize = (u.value * 15).sp, textAlign = TextAlign.Center,
+                    color = if (i == 0) Color(0xFFE85D75) else if (i == 6) Color(0xFF3D7BE0) else theme.outline)
+            }
+        }
+        for (w in 0 until weeks) Row(Modifier.fillMaxWidth().height(rowH)) {
+            for (i in 0 until 7) {
+                val d = w * 7 + i - lead + 1
+                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    if (d in 1..days) {
+                        val isToday = d == today.get(Calendar.DAY_OF_MONTH)
+                        val hol = app.thetahatch.kidshome.data.Almanac.holiday(y, m, d) != null
+                        val dayStart = first.timeInMillis + (d - 1) * 86_400_000L
+                        val ev = Events.on(dayStart)
+                        val bd = app.thetahatch.kidshome.data.KinStore.people.any { it.birthMonth == m && it.birthDay == d }
+                        if (isToday) Box(Modifier.size(rowH * 0.92f).clip(CircleShape).background(theme.titleBars[0]).border(2.dp, theme.outline, CircleShape))
+                        Text("$d", fontFamily = DotFont, fontSize = (u.value * 22).sp, color = if (i == 0 || hol) Color(0xFFE85D75) else if (i == 6) Color(0xFF3D7BE0) else theme.outline)
+                        Row(Modifier.align(Alignment.BottomCenter).padding(bottom = u * 1f)) {
+                            if (bd) Text("🎂", fontSize = (u.value * 9).sp)
+                            ev.take(3).forEach { e -> Box(Modifier.padding(horizontal = u * 1f).size(u * 7f).clip(CircleShape).background(Color(e.color))) }
+                        }
+                    }
                 }
             }
         }
@@ -1070,6 +1134,10 @@ private fun Wardrobe(theme: KidTheme, id: String, onClose: () -> Unit) {
                             }
                         }
                         RetroButton("✔ できた", theme, fontSize = 18) { onClose() }
+                    }
+                    // 💬 この うさぎ と おはなし へ
+                    RetroButton("🎤 $name と はなす", theme, color = theme.titleBars[0], fontSize = 18, modifier = Modifier.padding(top = 8.dp)) {
+                        onClose(); RoomArt.talkWith.value = id
                     }
                 }
                 Column(Modifier.weight(0.7f).fillMaxHeight()) {

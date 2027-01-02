@@ -180,6 +180,8 @@ private fun SettingsTab(modifier: Modifier) {
         0 -> {
         RoomEventSection()
 
+        CalendarSection(config)
+
         DefaultHomeSection()
 
         ThisTabletSection(config)

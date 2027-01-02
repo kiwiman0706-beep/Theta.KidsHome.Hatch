@@ -74,7 +74,8 @@ fun BunnyTalkScreen(onBack: () -> Unit) {
     val profile = Store.config.currentProfile
     val theme = themeById(profile.themeId)
     val scope = rememberCoroutineScope()
-    var bunny by remember { mutableStateOf(RoomArt.bunny(context, profile.id, theme)) }
+    var bunny by remember { mutableStateOf(RoomArt.talkWith.value ?: RoomArt.bunny(context, profile.id, theme)) }
+    LaunchedEffect(Unit) { RoomArt.talkWith.value = null }
     val lines = remember(bunny) { mutableStateListOf<BunnyTalk.Line>() }
     var busy by remember { mutableStateOf(false) }
     var input by remember { mutableStateOf("") }

@@ -430,7 +430,6 @@ fun MediaSection(config: AppConfig) {
     val context = LocalContext.current
     var granted by remember { mutableStateOf(MediaLibrary.hasPermission(context)) }
     var images by remember { mutableStateOf(MediaLibrary.hasImagePermission(context)) }
-    var calendar by remember { mutableStateOf(Events.hasPermission(context)) }
     // 📁 フォルダ を えらぶ（ファミリーリンク で メディア の 権限 が 出せない タブレット でも 読める）
     var tree by remember { mutableStateOf(MediaLibrary.treeUri(context)) }
     val pickTree = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -440,10 +439,6 @@ fun MediaSection(config: AppConfig) {
         granted = MediaLibrary.hasPermission(context)
         images = MediaLibrary.hasImagePermission(context)
         if (granted) MediaLibrary.refresh(context, force = true)
-    }
-    val askCalendar = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        calendar = ok
-        if (ok) Events.refresh(context, force = true)
     }
     Section("📼 端末の動画・音楽・おはなし") {
         Text(
@@ -525,8 +520,20 @@ fun MediaSection(config: AppConfig) {
                 fontSize = 12.sp, color = Color.Gray,
             )
         }
-        Spacer(Modifier.height(12.dp))
-        Text("📅 カレンダーの予定", fontWeight = FontWeight.Bold)
+    }
+}
+
+/** 📅 ホーム の カレンダー に 出す 予定（端末 の カレンダー を えらぶ・iCal の アドレス） */
+@Composable
+fun CalendarSection(config: AppConfig) {
+    val context = LocalContext.current
+    var calendar by remember { mutableStateOf(Events.hasPermission(context)) }
+    val askCalendar = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        calendar = ok
+        if (ok) Events.refresh(context, force = true)
+    }
+    Section("📅 カレンダー の よてい") {
+        Text("ホーム の けいじばん（1 しゅうかん・1 か月 の カレンダー）に 出す 予定 を えらびます。", fontSize = 13.sp, color = Color.Gray)
         Text("端末のカレンダー（子どもの Google アカウントなど）の予定を、ホームのカレンダーに出します。", fontSize = 14.sp)
         if (!calendar) {
             OutlinedButton(onClick = { askCalendar.launch(Manifest.permission.READ_CALENDAR) }) { Text("この端末のカレンダーを表示する") }
