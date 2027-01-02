@@ -6,28 +6,15 @@ import kotlin.math.sqrt
 /** 🌙 その 日 の つき の かたち（月齢）。2000/1/6 18:14 UTC の 新月 から かぞえる */
 object MoonPhase {
     const val SYNODIC = 29.530588853
-    private const val NEW_MOON_2000 = 947182440000L
 
     /** 月齢（0〜29.5 日） */
-    fun age(ms: Long): Double {
-        val d = (ms - NEW_MOON_2000) / 86_400_000.0
-        return ((d % SYNODIC) + SYNODIC) % SYNODIC
-    }
+    fun age(ms: Long): Double = Almanac.moonAge(ms)
 
     /** ひかって いる わりあい（0 = しんげつ、1 = まんげつ） */
     fun lit(ms: Long): Double = (1 - cos(2 * Math.PI * age(ms) / SYNODIC)) / 2
 
-    fun name(ms: Long): String = when (age(ms)) {
-        in 0.0..1.5 -> "しんげつ"
-        in 1.5..5.5 -> "みかづき"
-        in 5.5..9.0 -> "じょうげん の つき"
-        in 9.0..13.5 -> "じゅうさんや の つき"
-        in 13.5..16.0 -> "まんげつ"
-        in 16.0..20.5 -> "ねまちづき"
-        in 20.5..24.5 -> "かげん の つき"
-        in 24.5..28.3 -> "ありあけ の つき"
-        else -> "しんげつ"
-    }
+    /** なまえ は こよみ（Almanac）と おなじ もの を つかう（けいじばん と まど で くいちがわない） */
+    fun name(ms: Long): String = Almanac.moon(ms).name
 
     /**
      * ひかって いる ところ の りんかく（中心 0,0・はんけい 1。x は 右 が +、y は 下 が +）。

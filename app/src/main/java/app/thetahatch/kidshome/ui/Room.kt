@@ -206,8 +206,8 @@ fun RoomView(
             else Thing(WINDOW, u, 350f, 320f, onClick = { onBoard("clock") }) { window(theme, hour) }
             val win = if (frameArt != null) WINDOW_C else WINDOW
             // 🌙 よる は こんや の つき の なまえ
-            if (frameArt != null && (hour >= 19 || hour < 5)) Tag("🌙 ${app.thetahatch.kidshome.data.MoonPhase.name(app.thetahatch.kidshome.data.Ambience.now)}", win.x + win.w / 2, win.y + 34f, u, theme, Color.White)
-            Weather.forecast?.let { f -> Tag("${Weather.emoji(f.code, f.isDay)} ${f.temp.toInt()}℃", win.x + win.w / 2, win.y + win.h - if (frameArt != null) 40f else 80f, u, theme, Color.White) }
+            if (frameArt != null && (hour >= 19 || hour < 5)) Tag(app.thetahatch.kidshome.data.Almanac.moon(app.thetahatch.kidshome.data.Ambience.now).let { "${it.emoji} ${it.name}" }, win.x + win.w / 2, win.y + 34f, u, theme, Color.White)
+            if (frameArt == null) Weather.forecast?.let { f -> Tag("${Weather.emoji(f.code, f.isDay)} ${f.temp.toInt()}℃", win.x + win.w / 2, win.y + win.h - if (frameArt != null) 40f else 80f, u, theme, Color.White) }
             // なふだ（カフェ の へや では おかない）
             if (!cafe) NamePlate(theme, profile, u)
             // ほんだな
@@ -217,7 +217,7 @@ fun RoomView(
             // テレビ・ラジオ
             val tvArt = if (cafe) roomArt("tv.webp") else null
             if (hasTv) { if (tvArt != null) ArtThing(TV, u, onClick = onTv) { drawFit(tvArt, tint = tintF) } else Thing(TV, u, 240f, 195f, onClick = onTv) { tv(theme) } }
-            if (hasTv) Overlay(TV, u) {
+            if (hasTv && (tvArt == null || locked)) Overlay(TV, u) {
                 Text(if (locked) "🔒" else tvEmoji, fontSize = (u.value * (if (tvArt != null) 60 else 90)).sp, modifier = Modifier.align(if (tvArt != null) Alignment.TopCenter else Alignment.Center).offset(y = if (tvArt != null) u * 40f else -u * 10f))
             }
             if (locked && lockText != null && hasTv) Tag(lockText, TV.x + TV.w / 2, TV.y + TV.h - 12f, u, theme, theme.titleBars[0])
@@ -268,32 +268,19 @@ fun RoomView(
             } else Mascot(theme, mascotLine, u, playful, onMascot)
             // 🌷 つき の 花（まどべ の 花びん。おす と なまえ）
             val month = cal.get(Calendar.MONTH) + 1
-            var vaseTag by remember { mutableStateOf(false) }
+            // おした もの の なまえ（へや の いちばん うえ に 出す。ほか の もの の うら に かくれない）
+            var note by remember { mutableStateOf<Triple<String, Float, Float>?>(null) }
             val vase = if (cafe) VASE_C else VASE
-            Thing(vase, u, 160f, 240f, onClick = { vaseTag = true }) { flowerVase(month, theme.outline) }
-            if (vaseTag) {
-                LaunchedEffect(Unit) { delay(3500); vaseTag = false }
-                Tag("${month}がつ の はな：${RoomSeason.FLOWERS[month - 1]}", vase.x + vase.w / 2, vase.y - 30f, u, theme, Color.White)
-            }
+            Thing(vase, u, 160f, 240f, onClick = { note = Triple("${month}がつ の はな：${RoomSeason.FLOWERS[month - 1]}", vase.x + vase.w / 2, vase.y - 30f) }) { flowerVase(month, theme.outline) }
             // 💎 つき の たんじょうせき（ピアノ の うえ。おす と なまえ）
             val gemArt = if (cafe) roomArt("gem/gem$month.webp") else null
             if (gemArt != null) {
-                var gemTag by remember { mutableStateOf(false) }
-                ArtThing(GEM_C, u, onClick = { gemTag = true }) { drawFit(gemArt, tint = tintF) }
-                if (gemTag) {
-                    LaunchedEffect(Unit) { delay(3500); gemTag = false }
-                    Tag("${month}がつ の たんじょうせき：${RoomSeason.GEMS[month - 1]}", GEM_C.x + GEM_C.w / 2, GEM_C.y - 30f, u, theme, Color.White)
-                }
+                ArtThing(GEM_C, u, onClick = { note = Triple("💎 ${month}がつ の たんじょうせき：${RoomSeason.GEMS[month - 1]}", GEM_C.x + GEM_C.w / 2, GEM_C.y - 30f) }) { drawFit(gemArt, tint = tintF) }
             }
             // 🎍 出窓 の まどだい の きせつ の かざり（1がつ かがみもち … 12がつ ツリー）
             val sillArt = if (cafe) roomArt("sill/m$month.webp") else null
             if (sillArt != null) {
-                var sillTag by remember { mutableStateOf(false) }
-                ArtThing(SILL_C, u, onClick = { sillTag = true }) { drawFit(sillArt, tint = tintF) }
-                if (sillTag) {
-                    LaunchedEffect(Unit) { delay(3500); sillTag = false }
-                    Tag(RoomSeason.SILL[month - 1], SILL_C.x + SILL_C.w / 2, SILL_C.y - 30f, u, theme, Color.White)
-                }
+                ArtThing(SILL_C, u, onClick = { note = Triple("${month}がつ の かざり：${RoomSeason.SILL[month - 1]}", SILL_C.x + SILL_C.w / 2, SILL_C.y - 30f) }) { drawFit(sillArt, tint = tintF) }
             }
             // 🎄 行事 の かざり
             val ev = remember(cal.get(Calendar.DAY_OF_YEAR), roomEventSetting) { roomEventSetting.let { if (it == "auto") RoomSeason.eventOf(cal) else if (it == "none") null else it } }
@@ -317,6 +304,10 @@ fun RoomView(
                     }
                 }
             } else if (night) Box(Modifier.fillMaxSize().background(Color(0xFF1B1F4A).copy(alpha = 0.22f)))
+            note?.let { n ->
+                LaunchedEffect(n) { delay(3500); note = null }
+                Tag(n.first, n.second, n.third, u, theme, Color.White)
+            }
 
         }
         // 小さな まど（本棚・ショーウインドウ・きせかえ）
